@@ -19,8 +19,8 @@ import 'package:go_router/go_router.dart';
 /// - [group.matches.isEmpty] → tryb rekrutacji: InviteCard, lista uczestników, "Start Drawing"
 /// - [group.matches.isNotEmpty] → tryb po losowaniu: lista wylosowanych par (read-only)
 class DetailsGroupAdmin extends StatefulWidget {
-  DetailsGroupAdmin({super.key, required this.group});
-  GroupEntity group;
+  const DetailsGroupAdmin({super.key, required this.group});
+  final GroupEntity group;
 
   @override
   State<DetailsGroupAdmin> createState() => _DetailsGroupAdminState();
@@ -39,21 +39,20 @@ class _DetailsGroupAdminState extends State<DetailsGroupAdmin> {
 
   void Function(List<String>? emails)? _onBack() {
     return (emails) {
-      setState(() {
-        final Map<String, UserStatus> map = Map.from(widget.group.participants);
-        final List<String> uids = List.from(widget.group.participantsUIDs);
-        for (String email in emails!) {
-          if (map.containsKey(email)) continue;
-          map[email] = UserStatus.invited;
-          uids.add(email);
-        }
-        final updatedGroup = widget.group.copyWith(
-          participants: map,
-          participantsUIDs: uids,
-        );
-        widget.group = updatedGroup;
-        context.read<GroupBloc>().add(UpdateGroupEvent(updatedGroup));
-      });
+      if (emails == null || emails.isEmpty) return;
+      final currentGroup = context.read<GroupBloc>().state.group ?? widget.group;
+      final Map<String, UserStatus> map = Map.from(currentGroup.participants);
+      final List<String> uids = List.from(currentGroup.participantsUIDs);
+      for (String email in emails) {
+        if (map.containsKey(email)) continue;
+        map[email] = UserStatus.invited;
+        uids.add(email);
+      }
+      final updatedGroup = currentGroup.copyWith(
+        participants: map,
+        participantsUIDs: uids,
+      );
+      context.read<GroupBloc>().add(UpdateGroupEvent(updatedGroup));
     };
   }
 

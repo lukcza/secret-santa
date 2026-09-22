@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:secret_santa/core/extensions/context_extension.dart';
 
 class AddGroupPlaceholder extends StatelessWidget {
   const AddGroupPlaceholder({super.key});

@@ -1713,6 +1713,108 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Step {current} of {total}'**
   String stepCount(int current, int total);
+
+  /// No description provided for @notificationsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get notificationsTitle;
+
+  /// No description provided for @noNotifications.
+  ///
+  /// In en, this message translates to:
+  /// **'No notifications yet'**
+  String get noNotifications;
+
+  /// No description provided for @noNotificationsSub.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ll see updates about your groups here'**
+  String get noNotificationsSub;
+
+  /// No description provided for @markAllAsRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark all as read'**
+  String get markAllAsRead;
+
+  /// No description provided for @notifGroupStatusTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Group Status Changed'**
+  String get notifGroupStatusTitle;
+
+  /// No description provided for @notifGroupStatusBody.
+  ///
+  /// In en, this message translates to:
+  /// **'\"{groupTitle}\" is now {status}'**
+  String notifGroupStatusBody(String groupTitle, String status);
+
+  /// No description provided for @notifMemberJoinedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New Member'**
+  String get notifMemberJoinedTitle;
+
+  /// No description provided for @notifMemberJoinedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{memberName} joined \"{groupTitle}\"'**
+  String notifMemberJoinedBody(String memberName, String groupTitle);
+
+  /// No description provided for @notifGroupInvitationTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Group Invitation'**
+  String get notifGroupInvitationTitle;
+
+  /// No description provided for @notifGroupInvitationBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You were invited to \"{groupTitle}\"'**
+  String notifGroupInvitationBody(String groupTitle);
+
+  /// No description provided for @notifDrawCompletedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pairs Drawn! 🎄'**
+  String get notifDrawCompletedTitle;
+
+  /// No description provided for @notifDrawCompletedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Pairs have been drawn in \"{groupTitle}\"! Check your match'**
+  String notifDrawCompletedBody(String groupTitle);
+
+  /// No description provided for @notifWishlistUpdatedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Wishlist Updated'**
+  String get notifWishlistUpdatedTitle;
+
+  /// No description provided for @notifWishlistUpdatedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your recipient added a new gift in \"{groupTitle}\"'**
+  String notifWishlistUpdatedBody(String groupTitle);
+
+  /// No description provided for @notifEventReminderTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Event Reminder 🎅'**
+  String get notifEventReminderTitle;
+
+  /// No description provided for @notifEventReminderWeekBody.
+  ///
+  /// In en, this message translates to:
+  /// **'\"{groupTitle}\" event is in 7 days!'**
+  String notifEventReminderWeekBody(String groupTitle);
+
+  /// No description provided for @notifEventReminderDayBody.
+  ///
+  /// In en, this message translates to:
+  /// **'\"{groupTitle}\" event is tomorrow!'**
+  String notifEventReminderDayBody(String groupTitle);
 }
 
 class _AppLocalizationsDelegate

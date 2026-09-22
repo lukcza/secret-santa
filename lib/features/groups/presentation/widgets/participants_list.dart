@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:secret_santa/core/extensions/context_extension.dart';
-import 'package:secret_santa/core/l10n/app_localizations.dart';
 import 'package:secret_santa/features/auth/domain/entities/user_entity.dart';
 import 'package:secret_santa/features/groups/domain/entities/group_entity.dart';
 import 'package:secret_santa/features/groups/presentation/widgets/participant_tile.dart';

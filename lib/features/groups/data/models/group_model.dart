@@ -120,6 +120,7 @@ class GroupModel extends GroupEntity {
     return code;
   }
 
+  @override
   GroupModel copyWith({
     String? id,
     String? title,

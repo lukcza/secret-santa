@@ -11,7 +11,7 @@ import 'package:secret_santa/features/auth/presentation/widgets/login_form.dart'
 import 'package:secret_santa/features/auth/presentation/widgets/login_header_card.dart';
 
 class LoginPage extends StatefulWidget {
-  LoginPage({super.key});
+  const LoginPage({super.key});
 
   @override
   State<LoginPage> createState() => _LoginPageState();

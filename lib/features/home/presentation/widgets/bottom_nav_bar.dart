@@ -1,16 +1,19 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:secret_santa/core/extensions/context_extension.dart';
+import 'package:secret_santa/features/notifications/presentation/bloc/notification_bloc.dart';
+import 'package:secret_santa/features/notifications/presentation/widgets/notification_badge.dart';
 
 class BottomNavBar extends StatefulWidget {
   final int currentIndex;
   final Function(int) onTap;
 
   const BottomNavBar({
-    Key? key,
+    super.key,
     required this.currentIndex,
     required this.onTap,
-  }) : super(key: key);
+  });
 
   @override
   State<BottomNavBar> createState() => _BottomNavBarState();
@@ -53,7 +56,21 @@ class _BottomNavBarState extends State<BottomNavBar> {
                 label: context.loc.home,
               ),
               BottomNavigationBarItem(
-                icon: const Icon(Icons.notifications),
+                icon: Builder(
+                  builder: (context) {
+                    int unreadCount = 0;
+                    try {
+                      final bloc = BlocProvider.of<NotificationBloc>(context, listen: true);
+                      unreadCount = bloc.state.unreadCount;
+                    } catch (_) {
+                      // Bloc not provided in context (e.g., Widgetbook / standalone tests)
+                    }
+                    return NotificationBadge(
+                      count: unreadCount,
+                      child: const Icon(Icons.notifications),
+                    );
+                  },
+                ),
                 label: context.loc.notifications,
               ),
               BottomNavigationBarItem(

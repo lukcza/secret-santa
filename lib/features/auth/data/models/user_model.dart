@@ -11,6 +11,7 @@ class UserModel {
   final int? avatarBgColorValue;
   final int? avatarForegroundColorValue;
   final int? avatarIconCodePoint;
+  final String? fcmToken;
 
   const UserModel({
     required this.uid,
@@ -22,6 +23,7 @@ class UserModel {
     this.avatarBgColorValue,
     this.avatarForegroundColorValue,
     this.avatarIconCodePoint,
+    this.fcmToken,
   });
 
   factory UserModel.fromEntity(UserEntity entity) {
@@ -35,6 +37,7 @@ class UserModel {
       avatarBgColorValue: entity.avatarBgColorValue,
       avatarForegroundColorValue: entity.avatarForegroundColorValue,
       avatarIconCodePoint: entity.avatarIconCodePoint,
+      fcmToken: entity.fcmToken,
     );
   }
 
@@ -49,6 +52,7 @@ class UserModel {
       avatarBgColorValue: avatarBgColorValue,
       avatarForegroundColorValue: avatarForegroundColorValue,
       avatarIconCodePoint: avatarIconCodePoint,
+      fcmToken: fcmToken,
     );
   }
   factory UserModel.fromSnapshot(DocumentSnapshot<Map<String, dynamic>> document) {
@@ -63,6 +67,7 @@ class UserModel {
       avatarBgColorValue: data['avatarBgColorValue'],
       avatarForegroundColorValue: data['avatarForegroundColorValue'],
       avatarIconCodePoint: data['avatarIconCodePoint'],
+      fcmToken: data['fcmToken'],
     );
   }
   Map<String, dynamic> toMap() {
@@ -76,6 +81,7 @@ class UserModel {
       'avatarBgColorValue': avatarBgColorValue,
       'avatarForegroundColorValue': avatarForegroundColorValue,
       'avatarIconCodePoint': avatarIconCodePoint,
+      'fcmToken': fcmToken,
     };
   }
 }

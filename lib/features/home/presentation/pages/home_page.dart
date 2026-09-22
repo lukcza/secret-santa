@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 import 'package:secret_santa/core/extensions/context_extension.dart';
 import 'package:secret_santa/features/auth/domain/entities/user_entity.dart';
 import 'package:secret_santa/features/auth/presentation/bloc/auth_bloc.dart';
@@ -11,6 +12,7 @@ import 'package:secret_santa/features/home/presentation/widgets/add_group_placeh
 import 'package:secret_santa/features/home/presentation/widgets/bottom_nav_bar.dart';
 import 'package:secret_santa/features/home/presentation/widgets/group_list_item.dart';
 import 'package:secret_santa/features/home/presentation/widgets/sorting_type_slider.dart';
+
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -51,7 +53,7 @@ class _HomePageState extends State<HomePage> {
             alignment: Alignment.center,
             children: [
               IconButton(
-                onPressed: () => print("notification button clicked"),
+                onPressed: () => context.go('/notifications'),
                 icon: const Icon(
                   Icons.emoji_events_rounded,
                   color: Color(0xFFD32F2F),

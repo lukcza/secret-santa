@@ -10,6 +10,7 @@ class UserEntity extends Equatable{
   final int? avatarBgColorValue;
   final int? avatarForegroundColorValue;
   final int? avatarIconCodePoint;
+  final String? fcmToken;
 
   const UserEntity({
     required this.uid,
@@ -21,6 +22,7 @@ class UserEntity extends Equatable{
     this.avatarBgColorValue,
     this.avatarForegroundColorValue,
     this.avatarIconCodePoint,
+    this.fcmToken,
   });
 
   String get displayName => nickname ?? email.split('@').first;
@@ -48,5 +50,6 @@ class UserEntity extends Equatable{
         avatarBgColorValue,
         avatarForegroundColorValue,
         avatarIconCodePoint,
+        fcmToken,
       ];
 }

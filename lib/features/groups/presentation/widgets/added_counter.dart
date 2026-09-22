@@ -29,7 +29,7 @@ class _AddedCounterState extends State<AddedCounter> {
         ],
       ),
       child: Text(
-        widget.addedFriends.toString() + " " + context.loc.added,
+        "${widget.addedFriends} ${context.loc.added}",
         style: TextStyle(
           fontSize: 12,
           fontWeight: FontWeight.bold,

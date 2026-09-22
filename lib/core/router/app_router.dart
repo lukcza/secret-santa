@@ -9,13 +9,14 @@ import 'package:secret_santa/features/auth/presentation/pages/register_page.dart
 import 'package:secret_santa/features/auth/presentation/pages/splash_page.dart';
 import 'package:secret_santa/features/groups/presentation/bloc/group_bloc.dart';
 import 'package:secret_santa/features/groups/presentation/bloc/group_event.dart';
-import 'package:secret_santa/features/groups/presentation/pages/create/create_group_page.dart';
 import 'package:secret_santa/features/groups/presentation/pages/create/set_date_group_page.dart';
 import 'package:secret_santa/features/groups/presentation/pages/details/details_group_page.dart';
 import 'package:secret_santa/features/groups/presentation/pages/join/join_group_page.dart';
 import 'package:secret_santa/features/home/presentation/bloc/home_bloc.dart';
 import 'package:secret_santa/features/home/presentation/pages/create_or_join_page.dart';
 import 'package:secret_santa/features/home/presentation/pages/home_page.dart';
+import 'package:secret_santa/features/notifications/presentation/bloc/notification_bloc.dart';
+import 'package:secret_santa/features/notifications/presentation/pages/notifications_page.dart';
 import 'package:secret_santa/injection_container.dart' as di;
 
 class AppRouter {
@@ -70,6 +71,13 @@ class AppRouter {
       GoRoute(
         path: "/decision",
         builder: (context, state) => const CreateOrJoinPage(),
+      ),
+      GoRoute(
+        path: "/notifications",
+        builder: (context, state) => BlocProvider.value(
+          value: di.sl<NotificationBloc>(),
+          child: const NotificationsPage(),
+        ),
       ),
       GoRoute(
         path: "/create_group",

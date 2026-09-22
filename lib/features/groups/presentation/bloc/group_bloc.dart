@@ -16,8 +16,15 @@ import 'package:secret_santa/features/groups/domain/usecases/get_group_wishlist.
 import 'package:secret_santa/features/groups/domain/usecases/add_wishlist_item.dart';
 import 'package:secret_santa/features/groups/domain/usecases/remove_wishlist_item.dart';
 import 'package:secret_santa/features/wishlist/domain/entities/wishlist_item_entity.dart';
+import 'package:secret_santa/core/enums/notification_type.dart';
+import 'package:secret_santa/features/notifications/domain/entities/notification_entity.dart';
+import 'package:secret_santa/features/notifications/domain/usecases/create_notification.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
 class GroupBloc extends Bloc<GroupEvent, GroupState> {
+  final CreateNotification? _createNotification;
+  final FirebaseAuth? _firebaseAuth;
+
   GroupBloc({
     required JoinGroup joinGroup,
     required CreateGroup createGroup,
@@ -30,7 +37,11 @@ class GroupBloc extends Bloc<GroupEvent, GroupState> {
     required RemoveWishlistItem removeWishlistItem,
     required GetGroupByInviteCode getGroupByInviteCode,
     required GetGroupById getGroupById,
-  }) : super(GroupState(status: GroupStatus.draft)) {
+    CreateNotification? createNotification,
+    FirebaseAuth? firebaseAuth,
+  })  : _createNotification = createNotification,
+        _firebaseAuth = firebaseAuth,
+        super(GroupState(status: GroupStatus.draft)) {
     on<LoadGroupWishlistEvent>((event, emit) async {
       emit(state.copyWith(wishlistLoading: true));
       final result = await getGroupWishlist(
@@ -90,7 +101,7 @@ class GroupBloc extends Bloc<GroupEvent, GroupState> {
     });
 
     on<LeaveGroupEvent>((event, emit) async {
-      final result = await leaveGroup(event.groupId);
+      await leaveGroup(event.groupId);
       emit(state.copyWith(joinStatus: JoinGroupStatus.left));
     });
     on<CreateGroupEvent>((event, emit) async {
@@ -107,6 +118,12 @@ class GroupBloc extends Bloc<GroupEvent, GroupState> {
         },
         (createdGroup) {
           emit(state.copyWith(status: GroupStatus.drawn, group: createdGroup));
+          // Notify all invited participants
+          _notifyGroupParticipants(
+            group: createdGroup,
+            type: NotificationType.groupInvitation,
+            excludeCurrentUser: true,
+          );
         },
       );
     });
@@ -240,6 +257,12 @@ class GroupBloc extends Bloc<GroupEvent, GroupState> {
               matches: event.matches,
             ),
           );
+          // Notify all participants about draw
+          _notifyGroupParticipants(
+            group: updatedGroup,
+            type: NotificationType.drawCompleted,
+            excludeCurrentUser: true,
+          );
         },
       );
     });
@@ -291,6 +314,34 @@ class GroupBloc extends Bloc<GroupEvent, GroupState> {
     },
   );
 });
+  }
+
+  /// Sends a notification to all group participants (optionally excluding current user).
+  void _notifyGroupParticipants({
+    required dynamic group,
+    required NotificationType type,
+    bool excludeCurrentUser = false,
+    Map<String, dynamic>? data,
+  }) {
+    if (_createNotification == null) return;
+    final currentUid = _firebaseAuth?.currentUser?.uid;
+    final currentName = _firebaseAuth?.currentUser?.displayName ?? _firebaseAuth?.currentUser?.email?.split('@').first ?? '';
+
+    for (final uid in group.participantsUIDs) {
+      if (excludeCurrentUser && uid == currentUid) continue;
+      _createNotification(NotificationEntity(
+        id: '',
+        recipientUID: uid,
+        type: type,
+        groupId: group.id,
+        groupTitle: group.title,
+        senderUID: currentUid,
+        senderName: currentName,
+        data: data,
+        isRead: false,
+        createdAt: DateTime.now(),
+      ));
+    }
   }
 }
 

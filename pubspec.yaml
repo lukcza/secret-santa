@@ -49,6 +49,7 @@ dependencies:
   widgetbook_annotation: ^3.9.0
   image_picker: ^1.1.2
   firebase_storage: ^13.0.0
+  firebase_messaging: ^16.1.0
 
 dev_dependencies:
   flutter_test:

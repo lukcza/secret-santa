@@ -1,7 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:firebase_core/firebase_core.dart';
-import 'package:fpdart/fpdart.dart';
 import 'package:get_it/get_it.dart';
 import 'package:secret_santa/core/router/app_router.dart';
 import 'package:secret_santa/features/auth/domain/repositories/auth_repository.dart';
@@ -33,6 +31,18 @@ import 'package:secret_santa/features/groups/domain/usecases/get_group_wishlist.
 import 'package:secret_santa/features/groups/domain/usecases/add_wishlist_item.dart';
 import 'package:secret_santa/features/groups/domain/usecases/remove_wishlist_item.dart';
 import 'package:secret_santa/features/home/presentation/bloc/home_bloc.dart';
+import 'package:secret_santa/features/notifications/data/datasources/notification_remote_data_source.dart';
+import 'package:secret_santa/features/notifications/data/datasources/notification_remote_data_source_impl.dart';
+import 'package:secret_santa/features/notifications/data/repositories/notification_repository.dart';
+import 'package:secret_santa/features/notifications/data/repositories/notification_repository_impl.dart';
+import 'package:secret_santa/features/notifications/data/services/push_notification_service.dart';
+import 'package:secret_santa/features/notifications/domain/usecases/create_notification.dart';
+import 'package:secret_santa/features/notifications/domain/usecases/get_notifications_stream.dart';
+import 'package:secret_santa/features/notifications/domain/usecases/get_unread_notifications_count.dart';
+import 'package:secret_santa/features/notifications/domain/usecases/mark_all_notifications_as_read.dart';
+import 'package:secret_santa/features/notifications/domain/usecases/mark_notification_as_read.dart';
+import 'package:secret_santa/features/notifications/presentation/bloc/notification_bloc.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 
 final sl = GetIt.instance;
 
@@ -97,7 +107,43 @@ Future<void> init() async {
       addWishlistItem: sl(),
       removeWishlistItem: sl(),
       getGroupById: sl(),
+      createNotification: sl(),
+      firebaseAuth: sl(),
     ),
   );
   sl.registerLazySingleton(() => AppRouter(authBloc: sl()));
+
+  // --- Notifications ---
+  sl.registerLazySingleton(() => FirebaseMessaging.instance);
+  sl.registerLazySingleton<NotificationRemoteDataSource>(
+    () => NotificationRemoteDataSourceImpl(sl()),
+  );
+  sl.registerLazySingleton<NotificationRepository>(
+    () => NotificationRepositoryImpl(
+      remoteDataSource: sl(),
+      firebaseAuth: sl(),
+    ),
+  );
+  // Notification usecases
+  sl.registerLazySingleton(() => GetNotificationsStream(sl()));
+  sl.registerLazySingleton(() => MarkNotificationAsRead(sl()));
+  sl.registerLazySingleton(() => MarkAllNotificationsAsRead(sl()));
+  sl.registerLazySingleton(() => GetUnreadNotificationsCount(sl()));
+  sl.registerLazySingleton(() => CreateNotification(sl()));
+  // Notification Bloc
+  sl.registerLazySingleton(
+    () => NotificationBloc(
+      getNotificationsStream: sl(),
+      markNotificationAsRead: sl(),
+      markAllNotificationsAsRead: sl(),
+    ),
+  );
+  // Push Notification Service
+  sl.registerLazySingleton(
+    () => PushNotificationService(
+      messaging: sl(),
+      auth: sl(),
+      firestore: sl(),
+    ),
+  );
 }

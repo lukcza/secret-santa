@@ -1,6 +1,5 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:fpdart/fpdart.dart';
-import 'package:secret_santa/core/enums/group_status.dart';
 import 'package:secret_santa/core/errors/failures.dart';
 import 'package:secret_santa/core/utils/validators.dart';
 import 'package:secret_santa/features/auth/domain/entities/user_entity.dart';
@@ -9,10 +8,8 @@ import 'package:secret_santa/features/groups/data/datasources/group_remote_data_
 import 'package:secret_santa/features/groups/data/models/group_model.dart';
 import 'package:secret_santa/features/groups/data/repositories/group_repository.dart';
 import 'package:secret_santa/features/groups/domain/entities/group_entity.dart';
-import 'package:secret_santa/features/groups/presentation/bloc/group_state.dart';
 import 'package:secret_santa/features/wishlist/data/models/wishlist_item_model.dart';
 import 'package:secret_santa/features/wishlist/domain/entities/wishlist_item_entity.dart';
-import 'dart:math';
 
 class GroupRepositoryImpl implements GroupRepository {
   final GroupRemoteDataSource _remoteDataSource;

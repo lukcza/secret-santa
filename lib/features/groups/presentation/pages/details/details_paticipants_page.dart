@@ -57,11 +57,6 @@ class _DetailsParticipantsPageState extends State<DetailsParticipantsPage>
   List<UserEntity> get _otherParticipants =>
       widget.users.where((u) => u.uid != widget.participant.uid).toList();
 
-  List<String> get _otherParticipantsUIDs =>
-      widget.group.participantsUIDs
-          .where((u) => u != widget.participant.uid)
-          .toList();
-
   void _toggleExclusion(String uid) {
     setState(() {
       if (_excludedUIDs.contains(uid)) {
@@ -613,7 +608,7 @@ class _ExclusionsSummary extends StatelessWidget {
                 ),
                 children: [
                   TextSpan(
-                    text: context.loc.excludedCountOf(excludedCount, totalCount) + ' ',
+                    text: '${context.loc.excludedCountOf(excludedCount, totalCount)} ',
                     style: const TextStyle(
                       fontWeight: FontWeight.bold,
                       color: AppTheme.primary,

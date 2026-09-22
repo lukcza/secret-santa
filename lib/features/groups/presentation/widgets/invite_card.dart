@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:secret_santa/core/extensions/context_extension.dart';
-import 'package:secret_santa/core/l10n/app_localizations.dart';
 import 'package:secret_santa/core/theme/app_theme.dart';
 
 class InviteCard extends StatefulWidget {

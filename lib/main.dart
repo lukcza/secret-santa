@@ -7,6 +7,9 @@ import 'package:secret_santa/core/theme/app_theme.dart';
 import 'package:secret_santa/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:secret_santa/features/auth/presentation/bloc/auth_event.dart';
 import 'package:secret_santa/core/l10n/app_localizations.dart';
+import 'package:secret_santa/features/notifications/presentation/bloc/notification_bloc.dart';
+import 'package:secret_santa/features/notifications/presentation/bloc/notification_event.dart';
+import 'package:secret_santa/features/notifications/data/services/push_notification_service.dart';
 import 'firebase_options.dart';
 import 'package:secret_santa/injection_container.dart' as di;
 void main() async{
@@ -21,6 +24,15 @@ void main() async{
   print("main: AuthBloc instance: $authBloc");
   authBloc.add(const AuthCheckSession());
   print("main: Event added, running app");
+
+  // Initialize push notifications
+  final pushService = di.sl<PushNotificationService>();
+  pushService.initialize();
+
+  // Start notification stream
+  final notificationBloc = di.sl<NotificationBloc>();
+  notificationBloc.add(const LoadNotificationsEvent());
+
   runApp(const MyApp());
 }
 
@@ -33,6 +45,9 @@ class MyApp extends StatelessWidget {
       providers: [
         BlocProvider.value(
           value: di.sl<AuthBloc>(),
+        ),
+        BlocProvider.value(
+          value: di.sl<NotificationBloc>(),
         ),
       ],
       child: MaterialApp.router(

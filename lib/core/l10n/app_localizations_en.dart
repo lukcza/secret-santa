@@ -858,4 +858,69 @@ class AppLocalizationsEn extends AppLocalizations {
   String stepCount(int current, int total) {
     return 'Step $current of $total';
   }
+
+  @override
+  String get notificationsTitle => 'Notifications';
+
+  @override
+  String get noNotifications => 'No notifications yet';
+
+  @override
+  String get noNotificationsSub => 'You\'ll see updates about your groups here';
+
+  @override
+  String get markAllAsRead => 'Mark all as read';
+
+  @override
+  String get notifGroupStatusTitle => 'Group Status Changed';
+
+  @override
+  String notifGroupStatusBody(String groupTitle, String status) {
+    return '\"$groupTitle\" is now $status';
+  }
+
+  @override
+  String get notifMemberJoinedTitle => 'New Member';
+
+  @override
+  String notifMemberJoinedBody(String memberName, String groupTitle) {
+    return '$memberName joined \"$groupTitle\"';
+  }
+
+  @override
+  String get notifGroupInvitationTitle => 'Group Invitation';
+
+  @override
+  String notifGroupInvitationBody(String groupTitle) {
+    return 'You were invited to \"$groupTitle\"';
+  }
+
+  @override
+  String get notifDrawCompletedTitle => 'Pairs Drawn! 🎄';
+
+  @override
+  String notifDrawCompletedBody(String groupTitle) {
+    return 'Pairs have been drawn in \"$groupTitle\"! Check your match';
+  }
+
+  @override
+  String get notifWishlistUpdatedTitle => 'Wishlist Updated';
+
+  @override
+  String notifWishlistUpdatedBody(String groupTitle) {
+    return 'Your recipient added a new gift in \"$groupTitle\"';
+  }
+
+  @override
+  String get notifEventReminderTitle => 'Event Reminder 🎅';
+
+  @override
+  String notifEventReminderWeekBody(String groupTitle) {
+    return '\"$groupTitle\" event is in 7 days!';
+  }
+
+  @override
+  String notifEventReminderDayBody(String groupTitle) {
+    return '\"$groupTitle\" event is tomorrow!';
+  }
 }

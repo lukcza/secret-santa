@@ -318,5 +318,77 @@
           "type": "int"
         }
       }
+    },
+    "notificationsTitle": "Notifications",
+    "noNotifications": "No notifications yet",
+    "noNotificationsSub": "You'll see updates about your groups here",
+    "markAllAsRead": "Mark all as read",
+    "notifGroupStatusTitle": "Group Status Changed",
+    "notifGroupStatusBody": "\"{groupTitle}\" is now {status}",
+    "@notifGroupStatusBody": {
+      "placeholders": {
+        "groupTitle": {
+          "type": "String"
+        },
+        "status": {
+          "type": "String"
+        }
+      }
+    },
+    "notifMemberJoinedTitle": "New Member",
+    "notifMemberJoinedBody": "{memberName} joined \"{groupTitle}\"",
+    "@notifMemberJoinedBody": {
+      "placeholders": {
+        "memberName": {
+          "type": "String"
+        },
+        "groupTitle": {
+          "type": "String"
+        }
+      }
+    },
+    "notifGroupInvitationTitle": "Group Invitation",
+    "notifGroupInvitationBody": "You were invited to \"{groupTitle}\"",
+    "@notifGroupInvitationBody": {
+      "placeholders": {
+        "groupTitle": {
+          "type": "String"
+        }
+      }
+    },
+    "notifDrawCompletedTitle": "Pairs Drawn! 🎄",
+    "notifDrawCompletedBody": "Pairs have been drawn in \"{groupTitle}\"! Check your match",
+    "@notifDrawCompletedBody": {
+      "placeholders": {
+        "groupTitle": {
+          "type": "String"
+        }
+      }
+    },
+    "notifWishlistUpdatedTitle": "Wishlist Updated",
+    "notifWishlistUpdatedBody": "Your recipient added a new gift in \"{groupTitle}\"",
+    "@notifWishlistUpdatedBody": {
+      "placeholders": {
+        "groupTitle": {
+          "type": "String"
+        }
+      }
+    },
+    "notifEventReminderTitle": "Event Reminder 🎅",
+    "notifEventReminderWeekBody": "\"{groupTitle}\" event is in 7 days!",
+    "@notifEventReminderWeekBody": {
+      "placeholders": {
+        "groupTitle": {
+          "type": "String"
+        }
+      }
+    },
+    "notifEventReminderDayBody": "\"{groupTitle}\" event is tomorrow!",
+    "@notifEventReminderDayBody": {
+      "placeholders": {
+        "groupTitle": {
+          "type": "String"
+        }
+      }
     }
 }

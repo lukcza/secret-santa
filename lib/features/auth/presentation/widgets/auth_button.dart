@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:secret_santa/core/extensions/context_extension.dart';
 
 class AuthButton extends StatelessWidget {
   const AuthButton({super.key, required this.onPressed, required this.buttonText});

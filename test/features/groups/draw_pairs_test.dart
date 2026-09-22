@@ -14,6 +14,11 @@ import 'package:secret_santa/features/groups/domain/usecases/get_groups_particip
 import 'package:secret_santa/features/groups/domain/usecases/join_group.dart';
 import 'package:secret_santa/features/groups/domain/usecases/leave_group.dart';
 import 'package:secret_santa/features/groups/domain/usecases/update_group.dart';
+import 'package:secret_santa/features/groups/domain/usecases/get_group_wishlist.dart';
+import 'package:secret_santa/features/groups/domain/usecases/add_wishlist_item.dart';
+import 'package:secret_santa/features/groups/domain/usecases/remove_wishlist_item.dart';
+import 'package:secret_santa/features/groups/domain/usecases/get_group_by_invite_code.dart';
+import 'package:secret_santa/features/groups/domain/usecases/get_group_by_id.dart';
 
 class FakeJoinGroup implements JoinGroup {
   @override
@@ -56,6 +61,31 @@ class FakeGetGroupsParticipants implements GetGroupsParticipants {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+class FakeGetGroupWishlist implements GetGroupWishlist {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class FakeAddWishlistItem implements AddWishlistItem {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class FakeRemoveWishlistItem implements RemoveWishlistItem {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class FakeGetGroupByInviteCode implements GetGroupByInviteCode {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class FakeGetGroupById implements GetGroupById {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 void main() {
   late FakeJoinGroup fakeJoinGroup;
   late FakeCreateGroup fakeCreateGroup;
@@ -63,6 +93,11 @@ void main() {
   late FakeUpdateGroup fakeUpdateGroup;
   late FakeGenerateGroupCode fakeGenerateGroupCode;
   late FakeGetGroupsParticipants fakeGetGroupsParticipants;
+  late FakeGetGroupWishlist fakeGetGroupWishlist;
+  late FakeAddWishlistItem fakeAddWishlistItem;
+  late FakeRemoveWishlistItem fakeRemoveWishlistItem;
+  late FakeGetGroupByInviteCode fakeGetGroupByInviteCode;
+  late FakeGetGroupById fakeGetGroupById;
   late GroupBloc groupBloc;
 
   setUp(() {
@@ -72,6 +107,11 @@ void main() {
     fakeUpdateGroup = FakeUpdateGroup();
     fakeGenerateGroupCode = FakeGenerateGroupCode();
     fakeGetGroupsParticipants = FakeGetGroupsParticipants();
+    fakeGetGroupWishlist = FakeGetGroupWishlist();
+    fakeAddWishlistItem = FakeAddWishlistItem();
+    fakeRemoveWishlistItem = FakeRemoveWishlistItem();
+    fakeGetGroupByInviteCode = FakeGetGroupByInviteCode();
+    fakeGetGroupById = FakeGetGroupById();
 
     groupBloc = GroupBloc(
       joinGroup: fakeJoinGroup,
@@ -80,6 +120,11 @@ void main() {
       updateGroup: fakeUpdateGroup,
       generateGroupCode: fakeGenerateGroupCode,
       getGroupsParticipants: fakeGetGroupsParticipants,
+      getGroupWishlist: fakeGetGroupWishlist,
+      addWishlistItem: fakeAddWishlistItem,
+      removeWishlistItem: fakeRemoveWishlistItem,
+      getGroupByInviteCode: fakeGetGroupByInviteCode,
+      getGroupById: fakeGetGroupById,
     );
   });
 

@@ -9,11 +9,11 @@ abstract class Failure extends Equatable {
   List<Object?> get props => [message];
 }
 class ServerFailure extends Failure {
-  const ServerFailure([String message = 'Wystąpił błąd serwera']) : super(message);
+  const ServerFailure([super.message = 'Wystąpił błąd serwera']);
 }
 class CacheFailure extends Failure {
-  const CacheFailure([String message = 'Wystąpił błąd pamięci podręcznej']) : super(message);
+  const CacheFailure([super.message = 'Wystąpił błąd pamięci podręcznej']);
 }
 class AuthFailure extends Failure {
-  const AuthFailure([String message = 'Wystąpił błąd uwierzytelniania']) : super(message);
+  const AuthFailure([super.message = 'Wystąpił błąd uwierzytelniania']);
 }

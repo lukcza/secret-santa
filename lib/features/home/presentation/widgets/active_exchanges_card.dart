@@ -6,8 +6,7 @@ class ActiveExchangesCard extends StatelessWidget {
   final int countActiveExchanges;
   @override
   Widget build(BuildContext context) {
-    //TODO: get real value for drawing time and unit
-    var drawingTimeValue = '0';
+    var drawingTimeValue = 0;
     var drawingTimeUnit = context.loc.days;
     return Card(
       clipBehavior: Clip.hardEdge,
@@ -49,8 +48,7 @@ class ActiveExchangesCard extends StatelessWidget {
                     ),
                     const SizedBox(width: 8.0),
                     Text(
-                      context.loc.season.toUpperCase() +
-                          ' ${DateTime.now().year}',
+                      '${context.loc.season.toUpperCase()} ${DateTime.now().year}',
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                         color: Theme.of(context).colorScheme.onPrimary,
                         fontWeight: FontWeight.bold,
@@ -59,7 +57,7 @@ class ActiveExchangesCard extends StatelessWidget {
                   ],
                 ),
                 Text(
-                  '${countActiveExchanges} ${context.loc.activeExchanges}',
+                  '$countActiveExchanges ${context.loc.activeExchanges}',
                   style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                     color: Theme.of(context).colorScheme.onPrimary,
                     fontSize: 37,
@@ -80,12 +78,7 @@ class ActiveExchangesCard extends StatelessWidget {
                       Expanded(
                         child: Text(
                           drawingTimeValue != 0
-                              ? context.loc.drawingIn +
-                                  ' ' +
-                                  drawingTimeValue +
-                                  ' ' +
-                                  drawingTimeUnit +
-                                  '.'
+                              ? '${context.loc.drawingIn} $drawingTimeValue $drawingTimeUnit.'
                               : '',
                           style: Theme.of(
                             context,
