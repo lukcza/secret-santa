@@ -1,13 +1,12 @@
 # 🎅 Secret Santa
 
-A modern, feature-rich mobile application for organizing Secret Santa gift exchanges. Built with Flutter and Firebase, this app makes coordinating gift exchanges easy and fun!
+A mobile app for organizing Secret Santa gift exchanges, built with Flutter and Firebase. Create a group, invite friends with a code or link, draw pairs, and keep wishlists in one place.
 
 <div align="center">
 
-[![Flutter](https://img.shields.io/badge/Flutter-3.7+-02569B?style=for-the-badge&logo=flutter)](https://flutter.dev)
+[![Flutter](https://img.shields.io/badge/Flutter-3.x-02569B?style=for-the-badge&logo=flutter)](https://flutter.dev)
 [![Dart](https://img.shields.io/badge/Dart-3.7+-0175C2?style=for-the-badge&logo=dart)](https://dart.dev)
-[![Firebase](https://img.shields.io/badge/Firebase-Firestore-FFCA28?style=for-the-badge&logo=firebase)](https://firebase.google.com)
-[![License](https://img.shields.io/badge/License-MIT-green?style=for-the-badge)](#license)
+[![Firebase](https://img.shields.io/badge/Firebase-Auth%20%7C%20Firestore%20%7C%20Storage-FFCA28?style=for-the-badge&logo=firebase)](https://firebase.google.com)
 
 </div>
 
@@ -15,38 +14,35 @@ A modern, feature-rich mobile application for organizing Secret Santa gift excha
 
 ## ✨ Features
 
-- 🔐 **Secure Authentication** - Email and Password login powered by Firebase Authentication
-- 👥 **Create & Manage Groups** - Organize Secret Santa groups with friends and family
-- 🎁 **Smart Matching** - (Upcoming) Automatic Secret Santa pair matching algorithm
-- 💬 **Real-time Updates** - Instant synchronization across devices using Firestore
-- 🌍 **Multi-language Support** - Support for multiple languages (i18n)
-- 🎨 **Dark & Light Themes** - Adaptive UI with system theme support
-- 📱 **Cross-platform** - Available on iOS, Android, Web, Windows, macOS, and Linux
-- 🚀 **State Management** - Clean architecture with BLoC pattern
-- 📦 **Component Library** - Pre-built UI components with Widgetbook documentation
+- 🔐 **Authentication** – email/password sign-up and login (Firebase Auth), with a splash screen that restores the session
+- 🖼️ **Profile picture setup** – second registration step: pick a photo, crop it in a circular cropper (uploaded to Firebase Storage), or choose an initials avatar with a background color
+- 👥 **Create groups** – set the exchange date, name, budget and currency, then invite participants manually
+- 🔗 **Join by invite code or link** – enter a code (a preview modal shows the group before you join) or open a `/invite/:inviteCode` deep link
+- 🎲 **Drawing pairs** – admin draws Secret Santa pairs; participants reveal their recipient on a dedicated page; admin sees the drawn pairs
+- 🎁 **Wishlists** – every participant keeps a per-group wishlist, with optional item images
+- 📊 **Group lifecycle** – groups move through statuses such as `draft`, `recruiting`, `drawn`, `active`, `finished` (see `lib/core/enums/group_status.dart`)
+- 🏠 **Home screen** – list of your groups (live Firestore stream) with sorting and a bottom navigation bar
+- 🌙 **Dark & light themes** – custom theme (Plus Jakarta Sans font)
+- 🌍 **Localization** – strings live in an ARB file (currently English only)
+- 📦 **Widgetbook** – UI components and pages documented in a separate `widgetbook/` app
+
+> Firebase options are generated for Android, iOS, macOS, Web and Windows (see [firebase.json](firebase.json)). Linux has a Flutter project folder but no Firebase configuration.
 
 ---
 
 ## 🛠️ Tech Stack
 
-### Frontend
-- **Framework**: Flutter 3.7+
-- **Language**: Dart 3.7+
-- **State Management**: BLoC Pattern with flutter_bloc
-- **Routing**: GoRouter for navigation
-- **UI Components**: Widgetbook for component documentation
-
-### Backend & Services
-- **Backend**: Firebase
-  - **Authentication**: Firebase Auth (Email/Password)
-  - **Database**: Cloud Firestore
-  - **Realtime**: Real-time synchronization
-
-### Development Tools
-- **Localization**: intl & flutter_localizations
-- **Dependency Injection**: GetIt
-- **Functional Programming**: fpdart (Functional Programming Dart)
-- **Code Generation**: build_runner
+| Area | Choice |
+|------|--------|
+| Framework | Flutter, Dart SDK `^3.7.2` |
+| State management | `flutter_bloc` (BLoC) |
+| Navigation | `go_router` with auth-based redirects |
+| Dependency injection | `get_it` |
+| Error handling | `fpdart` (`Either`) + `equatable` |
+| Backend | Firebase Auth, Cloud Firestore, Firebase Storage |
+| Images | `image_picker` + in-app circular cropper |
+| Localization | `flutter_localizations` + `intl` (ARB, `flutter gen-l10n`) |
+| Component catalog | `widgetbook` |
 
 ---
 
@@ -54,23 +50,64 @@ A modern, feature-rich mobile application for organizing Secret Santa gift excha
 
 ```
 lib/
-├── main.dart                 # Application entry point
-├── firebase_options.dart     # Firebase configuration
-├── injection_container.dart  # Dependency injection setup
-├── core/                     # Core functionality
-│   ├── enums/               # Enums used across app
-│   ├── errors/              # Error handling
-│   ├── extensions/          # Dart extensions
-│   ├── l10n/                # Localization
-│   ├── router/              # Navigation routes
-│   ├── theme/               # App theming
-│   └── utils/               # Utility functions
-├── features/                # Feature modules
-│   ├── auth/               # Authentication feature
-│   ├── groups/             # Groups management
-│   └── home/               # Home screen
-└── assets/                 # Images, fonts, etc.
+├── main.dart                  # Entry point
+├── firebase_options.dart      # Generated by FlutterFire CLI
+├── injection_container.dart   # GetIt setup
+├── core/
+│   ├── enums/                 # GroupStatus, UserStatus
+│   ├── errors/                # Failures
+│   ├── extensions/            # context.loc and other extensions
+│   ├── l10n/                  # app_en.arb + generated localizations
+│   ├── router/                # AppRouter (go_router)
+│   ├── theme/                 # AppTheme (light/dark)
+│   └── utils/                 # Validators
+└── features/
+    ├── auth/                  # Login, registration, profile picture, splash
+    ├── groups/                # Create, join, details, participants, matches, wishlist UI
+    ├── home/                  # Home page, create-or-join decision, bottom nav
+    └── wishlist/              # Wishlist item entity and model
+assets/                        # Fonts (Plus Jakarta Sans) and images
+test/                          # Unit tests (e.g. pair drawing)
+widgetbook/                    # Standalone Widgetbook app
 ```
+
+### Routes
+
+| Path | Screen |
+|------|--------|
+| `/splash` | Splash – waits for the session check |
+| `/login`, `/register` | Authentication |
+| `/` | Home (group list) |
+| `/decision` | Choose: create or join a group |
+| `/create_group` | Create-group flow |
+| `/join` | Join a group by invite code |
+| `/invite/:inviteCode` | Deep link – joins the group by invite code |
+| `/group/:groupId` | Group details |
+
+Unauthenticated users are redirected to `/login`; authenticated users are redirected away from `/splash` and `/login` to `/`.
+
+### Data model (Firestore)
+
+- `groups/{groupId}` – group data, participants, status, invite code
+- `users/{uid}` – user profile
+- `users/{uid}/wishlists/{groupId}/items/{itemId}` – a user's wishlist for a group
+
+Profile pictures and wishlist images are stored in Firebase Storage.
+
+---
+
+## 📐 Architecture
+
+Each feature follows Clean Architecture; the exact layers differ slightly between features (e.g. `auth` keeps its repository implementation under `domain/repositories`, `groups` under `data/repositories`).
+
+```
+features/<feature>/
+├── data/            # datasources, models, repository implementations
+├── domain/          # entities, repository interfaces, use cases
+└── presentation/    # bloc, pages, widgets
+```
+
+Patterns used: BLoC, repository pattern, use cases, dependency injection with GetIt, `Either`-based error handling with fpdart.
 
 ---
 
@@ -78,149 +115,85 @@ lib/
 
 ### Prerequisites
 
-- Flutter SDK 3.7+ ([Install Flutter](https://flutter.dev/docs/get-started/install))
-- Dart 3.7+
-- Firebase project setup
+- Flutter SDK with Dart 3.7.2 or newer ([install](https://docs.flutter.dev/get-started/install))
+- A Firebase project with Authentication (Email/Password), Cloud Firestore and Storage enabled
+- [FlutterFire CLI](https://firebase.flutter.dev/docs/cli) (only if you use your own Firebase project)
 
-### Installation
+### Setup
 
 1. **Clone the repository**
    ```bash
-   git clone https://github.com/yourusername/secret-santa.git
+   git clone https://github.com/lukcza/secret-santa.git
    cd secret-santa
    ```
 
-2. **Get Flutter dependencies**
+2. **Install dependencies**
    ```bash
    flutter pub get
    ```
 
 3. **Configure Firebase**
-   - Create a Firebase project on [Firebase Console](https://console.firebase.google.com)
-   - Download your `google-services.json` (Android) and `GoogleService-Info.plist` (iOS)
-   - Place them in the appropriate directories:
-     - Android: `android/app/`
-     - iOS: `ios/Runner/`
-
-4. **Run code generation**
+   The repo already contains `lib/firebase_options.dart` and `android/app/google-services.json` for the project's Firebase app. To use your own project, run:
    ```bash
-   flutter pub run build_runner build
+   flutterfire configure
+   ```
+   For iOS/macOS, make sure `GoogleService-Info.plist` is present in the Runner target (it is not committed in this repository).
+
+4. **Generate localizations (if needed)**
+   Localizations are generated automatically by `flutter pub get` / `flutter run` (`generate: true` in `pubspec.yaml`, config in `l10n.yaml`). To regenerate manually:
+   ```bash
+   flutter gen-l10n
    ```
 
 5. **Run the app**
    ```bash
    flutter run
    ```
+   Use `-d <device>` to pick a target (`flutter devices` lists them), e.g. `-d chrome`, `-d macos`.
+
+> `build_runner` is a dev dependency (used by Widgetbook tooling), but the app itself does not require a code-generation step to run.
 
 ---
 
-## 🎯 Usage
+## 🧰 Development
 
-### Running on Different Platforms
-
-**iOS**
 ```bash
-flutter run -d iphone
+flutter analyze          # static analysis (flutter_lints)
+dart format .            # formatting
+flutter test             # unit and widget tests
 ```
 
-**Android**
+Build commands:
+
 ```bash
-flutter run -d android
+flutter build apk        # Android APK
+flutter build appbundle  # Android App Bundle
+flutter build ios        # iOS
+flutter build web        # Web
 ```
 
-**Web**
-```bash
-flutter run -d chrome
-```
+### Localization rule
 
-**Windows/macOS/Linux**
-```bash
-flutter run -d windows   # or macos, linux
-```
+All user-facing text must come from `lib/core/l10n/app_en.arb` and be read through `context.loc`, not hard-coded in widgets.
 
-### Development Commands
+### Widgetbook
 
-**Watch for changes and rebuild**
-```bash
-flutter run
-```
+The component catalog is a separate Flutter app that imports the main app's widgets, theme and localizations:
 
-**Build APK (Android)**
-```bash
-flutter build apk
-```
-
-**Build IPA (iOS)**
-```bash
-flutter build ios
-```
-
-**Build release**
-```bash
-flutter build web
-```
-
-**Widgetbook - Component Library**
 ```bash
 cd widgetbook
+flutter pub get
 flutter run -d chrome
 ```
 
----
-
-## 📐 Architecture
-
-This project follows **Clean Architecture** principles with clear separation of concerns:
-
-```
-Feature Module
-├── Data Layer
-│   ├── datasources (local, remote)
-│   ├── models
-│   └── repositories
-├── Domain Layer
-│   ├── entities
-│   ├── repositories (interfaces)
-│   └── usecases
-└── Presentation Layer
-    ├── bloc
-    ├── pages
-    └── widgets
-```
-
-**Key Patterns:**
-- **BLoC Pattern** for state management
-- **Dependency Injection** with GetIt
-- **Functional Programming** with fpdart for error handling
-- **Repository Pattern** for data access
-- **Equatable** for value equality
+Use cases are grouped by feature in `widgetbook/lib/usecases/` (`auth`, `groups`, `home`, `theme`) and registered in `widgetbook/lib/main.dart`.
 
 ---
-
-## 📱 Firebase Setup
-
-1. Go to [Firebase Console](https://console.firebase.google.com)
-2. Create a new project or use existing one
-3. Enable Authentication methods:
-   - Email/Password
-4. Create Firestore Database:
-   - Collections: `groups`, `users`, `pairings`
-   - Set appropriate security rules
-5. Download config files and add to project
-
----
-
-### Code Style
-- Follow [Dart Style Guide](https://dart.dev/guides/language/effective-dart/style)
-- Run `flutter analyze` to check code quality
-- Use `dart format` to format code
-
----
-
 
 ## 🔗 Links
 
-- [Flutter Documentation](https://flutter.dev)
-- [Firebase Documentation](https://firebase.google.com/docs)
-- [Dart Language Guide](https://dart.dev/guides)
-- [BLoC Library](https://bloclibrary.dev)
+- [Flutter documentation](https://docs.flutter.dev)
+- [Firebase documentation](https://firebase.google.com/docs)
+- [BLoC library](https://bloclibrary.dev)
+- [go_router](https://pub.dev/packages/go_router)
+- [Widgetbook](https://docs.widgetbook.io)
