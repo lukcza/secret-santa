@@ -59,14 +59,6 @@ const _juliaUser = UserEntity(
 
 final _fakeParticipants = [_adminUser, _annaUser, _piotrUser, _juliaUser];
 
-/// Pary po losowaniu: admin → anna, anna → piotr, piotr → julia, julia → admin
-final _fakeMatches = {
-  'admin_uid': 'user_anna',
-  'user_anna': 'user_piotr',
-  'user_piotr': 'user_julia',
-  'user_julia': 'admin_uid',
-};
-
 GroupEntity _recruitingGroup({String title = 'Design Team Santa 🎅', int budget = 100}) =>
     GroupEntity(
       id: 'group_123',
@@ -164,6 +156,7 @@ AuthBloc _buildFakeAuthBloc({String uid = 'admin_uid'}) {
     registerUser: RegisterUser(repo),
     signOutUser: SignOutUser(repo),
     getCurrentUser: GetCurrentUser(repo),
+  // ignore: invalid_use_of_visible_for_testing_member
   )..emit(AuthState(status: AuthStatus.authenticated, user: user));
 }
 

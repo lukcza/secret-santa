@@ -105,34 +105,6 @@ GroupEntity _drawnGroup({String title = 'Design Team Santa 🎅', int budget = 1
       },
     );
 
-final _fakeWishlistItems = [
-  const WishlistItemEntity(
-    id: 'item_1',
-    title: 'Ceramic Travel Mug',
-    price: 89.99,
-    note: 'Blue glaze preferred',
-    imageUrl: null,
-    isHighPriority: true,
-  ),
-  const WishlistItemEntity(
-    id: 'item_2',
-    title: 'Sci-Fi Novel Collection',
-    price: 45.00,
-    link: 'https://example.com/book',
-    note: null,
-    imageUrl: null,
-    isHighPriority: false,
-  ),
-  const WishlistItemEntity(
-    id: 'item_3',
-    title: 'Wool Knitting Yarn',
-    price: 29.99,
-    note: 'Any shade of red',
-    imageUrl: null,
-    isHighPriority: false,
-  ),
-];
-
 // ─────────────────────────────────────────────────────────────────────────────
 // Fake repos & blocs
 // ─────────────────────────────────────────────────────────────────────────────
@@ -181,6 +153,7 @@ AuthBloc _buildFakeAuthBloc({String uid = 'user_anna'}) {
     registerUser: RegisterUser(repo),
     signOutUser: SignOutUser(repo),
     getCurrentUser: GetCurrentUser(repo),
+  // ignore: invalid_use_of_visible_for_testing_member
   )..emit(AuthState(status: AuthStatus.authenticated, user: user));
 }
 
@@ -301,7 +274,7 @@ final detailsGroupHubPageComponent = WidgetbookComponent(
           label: 'Tytuł grupy',
           initialValue: 'Design Team Santa 🎅',
         );
-        final uid = context.knobs.list<String>(
+        final uid = context.knobs.object.dropdown<String>(
           label: 'Zalogowany użytkownik',
           options: ['user_anna', 'user_piotr', 'user_julia'],
           labelBuilder: (v) => v == 'user_anna'
@@ -383,7 +356,7 @@ final myGroupWishlistPageComponent = WidgetbookComponent(
     WidgetbookUseCase(
       name: '② Lista z życzeniami (3 produkty)',
       builder: (context) {
-        final currency = context.knobs.list<String>(
+        final currency = context.knobs.object.dropdown<String>(
           label: 'Waluta',
           options: ['PLN', 'USD', 'EUR'],
         );
@@ -444,6 +417,7 @@ final myGroupWishlistPageComponent = WidgetbookComponent(
         // Tworzymy BLoC który utknął w stanie ładowania
         final fakeBloc = _FakeGroupBlocWithWishlist(group, wishlist: []);
         // Emitujemy stan z wishlistLoading: true
+        // ignore: invalid_use_of_visible_for_testing_member
         fakeBloc.emit(fakeBloc.state.copyWith(wishlistLoading: true));
         return MultiBlocProvider(
           providers: [

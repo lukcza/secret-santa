@@ -113,6 +113,7 @@ class GroupRemoteDataSourceImpl implements GroupRemoteDataSource {
     return GroupModel.fromSnapshot(query.docs.first);
   }
 
+  @override
   Stream<List<GroupModel>> getUserGroupsStream(String userId) {
     return _firestore
         .collection('groups')

@@ -15,7 +15,7 @@ class CreateOrJoinPage extends StatelessWidget {
           onPressed: () => context.pop(),
           icon: const Icon(Icons.close),
           splashRadius: 24,
-          splashColor: Colors.blueGrey.withOpacity(0.2),
+          splashColor: Colors.blueGrey.withValues(alpha: 0.2),
         ),
       ),
       body: Center(

@@ -133,11 +133,12 @@ AuthBloc _buildFakeAuthBloc({UserEntity user = _currentUser}) {
     registerUser: RegisterUser(repo),
     signOutUser: SignOutUser(repo),
     getCurrentUser: GetCurrentUser(repo),
+  // ignore: invalid_use_of_visible_for_testing_member
   )..emit(AuthState(status: AuthStatus.authenticated, user: user));
 }
 
 class _FakeHomeBloc extends Bloc<HomeEvent, HomeState> implements HomeBloc {
-  _FakeHomeBloc(HomeState initialState) : super(initialState) {
+  _FakeHomeBloc(super.initialState) {
     on<HomeGetUserGroupsEvent>((event, emit) {
       emit(state);
     });

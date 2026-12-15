@@ -34,10 +34,10 @@ class GroupListItem extends StatelessWidget {
             ? const Border(
                 left: BorderSide(color: Color(0xFFD32F2F), width: 5),
               )
-            : Border.all(color: Colors.white.withOpacity(0.05), width: 1),
+            : Border.all(color: Colors.white.withValues(alpha: 0.05), width: 1),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.25),
+            color: Colors.black.withValues(alpha: 0.25),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -236,13 +236,13 @@ class GroupListItem extends StatelessWidget {
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
-            border: Border.all(color: Colors.white.withOpacity(0.1)),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
           ),
           child: Center(
             child: Icon(
               centerIcon,
               size: 48,
-              color: Colors.white.withOpacity(0.85),
+              color: Colors.white.withValues(alpha: 0.85),
             ),
           ),
         ),
@@ -253,9 +253,9 @@ class GroupListItem extends StatelessWidget {
             width: 26,
             height: 26,
             decoration: BoxDecoration(
-              color: Colors.black.withOpacity(0.5),
+              color: Colors.black.withValues(alpha: 0.5),
               shape: BoxShape.circle,
-              border: Border.all(color: Colors.white.withOpacity(0.2)),
+              border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
             ),
             child: Icon(
               badgeIcon,

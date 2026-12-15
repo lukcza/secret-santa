@@ -117,6 +117,7 @@ AuthBloc _buildFakeAuthBloc() {
     registerUser: RegisterUser(repo),
     signOutUser: SignOutUser(repo),
     getCurrentUser: GetCurrentUser(repo),
+  // ignore: invalid_use_of_visible_for_testing_member
   )..emit(AuthState(status: AuthStatus.authenticated, user: _fakeUser));
 }
 

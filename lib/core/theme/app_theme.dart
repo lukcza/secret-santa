@@ -122,7 +122,6 @@ class AppTheme {
       surfaceTint: surfaceDarkTransparent,
       onSurface: textInverse,
       secondaryContainer: textMuted,
-      background: Color.fromARGB(255, 15, 26, 16),
       error: primaryLight,
     ),
     appBarTheme: const AppBarTheme(
@@ -140,7 +139,7 @@ class AppTheme {
       focusedBorder: _border(textMuted),
       errorBorder: _border(primaryLight),
       focusedErrorBorder: _border(primaryLight),
-      hintStyle: TextStyle(color: textInverse.withOpacity(0.5)),
+      hintStyle: TextStyle(color: textInverse.withValues(alpha: 0.5)),
       prefixIconColor: textMuted,
       suffixIconColor: textMuted,
       errorStyle: const TextStyle(

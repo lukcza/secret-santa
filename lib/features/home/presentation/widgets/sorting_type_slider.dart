@@ -70,14 +70,14 @@ class _SortingTypeSliderState extends State<SortingTypeSlider> {
                 border: Border.all(
                   color: isSelected
                       ? const Color(0xFF4CAF50)
-                      : Colors.white.withOpacity(0.08),
+                      : Colors.white.withValues(alpha: 0.08),
                   width: 1.5,
                 ),
               ),
               child: Text(
                 categories[index],
                 style: TextStyle(
-                  color: isSelected ? Colors.white : Colors.white.withOpacity(0.6),
+                  color: isSelected ? Colors.white : Colors.white.withValues(alpha: 0.6),
                   fontSize: 14,
                   fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
                 ),

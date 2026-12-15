@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:widgetbook/widgetbook.dart';
-import 'package:secret_santa/features/groups/presentation/widgets/currency _chooser.dart';
+import 'package:secret_santa/features/groups/presentation/widgets/currency_chooser.dart';
 
 final currencyChooserComponent = WidgetbookComponent(
   name: 'CurrencyChooser',

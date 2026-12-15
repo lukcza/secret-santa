@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:secret_santa/features/groups/presentation/widgets/currency%20_chooser.dart';
+import 'package:secret_santa/features/groups/presentation/widgets/currency_chooser.dart';
 
 class GroupBudgetSlider extends StatefulWidget {
-  GroupBudgetSlider({
+  const GroupBudgetSlider({
     super.key,
     required this.controller,
     required this.minLimitText,
@@ -12,11 +12,11 @@ class GroupBudgetSlider extends StatefulWidget {
     required this.budgetText,
     required this.onCurrencyChanged,
   });
-  TextEditingController controller;
-  String budgetText;
-  String minLimitText;
-  String maxLimitText;
-  late double budget;
+  final TextEditingController controller;
+  final String budgetText;
+  final String minLimitText;
+  final String maxLimitText;
+  final double budget;
   final ValueChanged<double> onChanged;
   final ValueChanged<String> onCurrencyChanged;
   @override
@@ -24,6 +24,8 @@ class GroupBudgetSlider extends StatefulWidget {
 }
 
 class _GroupBudgetSliderState extends State<GroupBudgetSlider> {
+  late double _budget = widget.budget;
+
   @override
   Widget build(BuildContext context) {
     return Container(
@@ -42,23 +44,21 @@ class _GroupBudgetSliderState extends State<GroupBudgetSlider> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Container(
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.max,
-                  children: [
-                    Icon(
-                      Icons.attach_money_rounded,
-                      color: Theme.of(context).colorScheme.tertiary,
+              Row(
+                mainAxisAlignment: MainAxisAlignment.start,
+                mainAxisSize: MainAxisSize.max,
+                children: [
+                  Icon(
+                    Icons.attach_money_rounded,
+                    color: Theme.of(context).colorScheme.tertiary,
+                  ),
+                  Text(
+                    widget.budgetText,
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      color: Theme.of(context).colorScheme.onPrimary,
                     ),
-                    Text(
-                      widget.budgetText,
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        color: Theme.of(context).colorScheme.onPrimary,
-                      ),
-                    ),
-                  ],
-                ),
+                  ),
+                ],
               ),
               Container(
                 padding: EdgeInsets.fromLTRB(6, 0, 0, 6),
@@ -87,15 +87,15 @@ class _GroupBudgetSliderState extends State<GroupBudgetSlider> {
                           double? newValue = double.tryParse(value);
                           if (newValue != null) {
                             setState(() {
-                              if (newValue <= 1000)
-                                widget.budget = newValue;
-                              else {
-                                widget.budget = 1000;
+                              if (newValue <= 1000) {
+                                _budget = newValue;
+                              } else {
+                                _budget = 1000;
                               }
                             });
-                            if (newValue <= 1000)
+                            if (newValue <= 1000) {
                               widget.onChanged(newValue);
-                            else {
+                            } else {
                               widget.onChanged(1000);
                             }
                           }
@@ -142,12 +142,12 @@ class _GroupBudgetSliderState extends State<GroupBudgetSlider> {
                     overlayShape: RoundSliderOverlayShape(overlayRadius: 10),
                   ),
                   child: Slider(
-                    value: widget.budget,
+                    value: _budget,
                     min: 0,
                     max: 1000,
                     onChanged: (double value) {
                       setState(() {
-                        widget.budget = value;
+                        _budget = value;
                         widget.controller.text = value.toStringAsFixed(0);
                       });
                       widget.onChanged(value);

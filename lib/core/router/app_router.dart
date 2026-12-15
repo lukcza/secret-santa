@@ -9,7 +9,6 @@ import 'package:secret_santa/features/auth/presentation/pages/register_page.dart
 import 'package:secret_santa/features/auth/presentation/pages/splash_page.dart';
 import 'package:secret_santa/features/groups/presentation/bloc/group_bloc.dart';
 import 'package:secret_santa/features/groups/presentation/bloc/group_event.dart';
-import 'package:secret_santa/features/groups/presentation/pages/create/create_group_page.dart';
 import 'package:secret_santa/features/groups/presentation/pages/create/set_date_group_page.dart';
 import 'package:secret_santa/features/groups/presentation/pages/details/details_group_page.dart';
 import 'package:secret_santa/features/groups/presentation/pages/join/join_group_page.dart';

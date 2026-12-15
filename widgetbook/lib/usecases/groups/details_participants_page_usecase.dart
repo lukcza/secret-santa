@@ -76,7 +76,7 @@ final detailsParticipantsPageComponent = WidgetbookComponent(
     WidgetbookUseCase(
       name: 'Regular member',
       builder: (context) {
-        final memberIndex = context.knobs.list<int>(
+        final memberIndex = context.knobs.object.dropdown<int>(
           label: 'Participant',
           options: [1, 2, 3, 4],
           labelBuilder: (i) => _participants[i].displayName,

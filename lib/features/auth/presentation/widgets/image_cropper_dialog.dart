@@ -122,7 +122,7 @@ class _ImageCropperDialogState extends State<ImageCropperDialog> {
         Navigator.of(context).pop(byteData.buffer.asUint8List());
       }
     } catch (e) {
-      print("Crop error: $e");
+      debugPrint("Crop error: $e");
       if (mounted) {
         Navigator.of(context).pop(widget.imageBytes);
       }
@@ -286,7 +286,7 @@ class _CropOverlayPainter extends CustomPainter {
     final Rect cropRect = Rect.fromCircle(center: center, radius: radius);
 
     final backgroundPaint = Paint()
-      ..color = Colors.black.withOpacity(0.55)
+      ..color = Colors.black.withValues(alpha: 0.55)
       ..style = PaintingStyle.fill;
 
     final path = Path()

@@ -40,15 +40,12 @@ class WidgetbookApp extends StatelessWidget {
           ],
           initialTheme: WidgetbookTheme(name: 'Dark', data: AppTheme.darkThemeMode),
         ),
-        DeviceFrameAddon(
-          devices: [
-            Devices.ios.iPhone13,
-            Devices.ios.iPadPro11Inches,
-            Devices.android.samsungGalaxyS20,
-          ],
-          initialDevice: Devices.ios.iPhone13,
-        ),
-        TextScaleAddon(scales: [1.0, 1.25, 1.5, 2.0]),
+        ViewportAddon([
+          IosViewports.iPhone13,
+          IosViewports.iPadPro11Inches,
+          AndroidViewports.samsungGalaxyS20,
+        ]),
+        TextScaleAddon(min: 1.0, max: 2.0),
         LocalizationAddon(
           locales: AppLocalizations.supportedLocales,
           localizationsDelegates: [

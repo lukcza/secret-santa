@@ -67,30 +67,13 @@ AuthBloc _buildFakeAuthBloc() {
     registerUser: RegisterUser(repo),
     signOutUser: SignOutUser(repo),
     getCurrentUser: GetCurrentUser(repo),
+  // ignore: invalid_use_of_visible_for_testing_member
   )..emit(
       AuthState(
         status: AuthStatus.authenticated,
         user: _fakeUser,
       ),
     );
-}
-
-// Fake GroupBloc — handles events needed by CreateGroupPage / ManuallyInvitePage.
-class _FakeGroupBloc extends Bloc<GroupEvent, GroupState> implements GroupBloc {
-  _FakeGroupBloc() : super(GroupState(status: GroupStatus.draft)) {
-    on<GenerateInviteCodeEvent>((event, emit) {
-      emit(state.copyWith(inviteCode: 'FAKE42'));
-    });
-    on<CreateGroupEvent>((event, emit) {
-      emit(state.copyWith(
-        status: GroupStatus.drawn,
-        group: event.group,
-      ));
-    });
-    on<UpdateGroupEvent>((event, emit) {
-      emit(state.copyWith(group: event.group));
-    });
-  }
 }
 
 // Fake GroupBloc - handles events needed by CreateGroupPage / ManuallyInvitePage.

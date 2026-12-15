@@ -40,7 +40,7 @@ class AvatarColorPicker extends StatelessWidget {
           runSpacing: 12,
           alignment: WrapAlignment.center,
           children: presetColors.map((color) {
-            final isSelected = color.value == selectedColor.value;
+            final isSelected = color.toARGB32() == selectedColor.toARGB32();
             return GestureDetector(
               onTap: () => onColorSelected(color),
               child: AnimatedContainer(
@@ -61,7 +61,7 @@ class AvatarColorPicker extends StatelessWidget {
                         ),
                   boxShadow: [
                     BoxShadow(
-                      color: color.withOpacity(0.4),
+                      color: color.withValues(alpha: 0.4),
                       blurRadius: isSelected ? 8 : 4,
                       offset: const Offset(0, 2),
                     ),

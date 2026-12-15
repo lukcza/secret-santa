@@ -13,9 +13,13 @@ dependencies:
   secret_santa:
     path: ../
 
+  flutter_localizations: any
+  flutter_bloc: any
+  fpdart: any
 dev_dependencies:
   flutter_lints: ^5.0.0
 
+  flutter_test: any
 flutter:
   uses-material-design: true
   

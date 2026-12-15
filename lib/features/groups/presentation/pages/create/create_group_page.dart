@@ -107,7 +107,7 @@ class _CreateGroupPageState extends State<CreateGroupPage> {
                       minLimitText: "0",
                       maxLimitText: "1000",
                       budget: 0,
-                      onChanged: (value) => print("Budget changed to $value"),
+                      onChanged: (value) => debugPrint("Budget changed to $value"),
                       budgetText: context.loc.budgetText,
                       onCurrencyChanged:
                           (currency) => setState(() {
@@ -256,85 +256,6 @@ class _CreateGroupPageState extends State<CreateGroupPage> {
     );
   }
 
-  void _showAddFriendDialog() {
-    final nameController = TextEditingController();
-    final emailController = TextEditingController();
-    final formKey = GlobalKey<FormState>();
-
-    showDialog(
-      context: context,
-      builder: (context) {
-        return AlertDialog(
-          title: Text(context.loc.addFriendsManually),
-          content: Form(
-            key: formKey,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextFormField(
-                  controller: nameController,
-                  decoration: InputDecoration(
-                    labelText: context.loc.nameLabel,
-                    hintText: context.loc.enterNameHint,
-                  ),
-                  validator: (value) {
-                    if (value == null || value.trim().isEmpty) {
-                      return context.loc.nameRequired;
-                    }
-                    return null;
-                  },
-                ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: emailController,
-                  decoration: InputDecoration(
-                    labelText: context.loc.emailFieldLabel,
-                    hintText: context.loc.emailFieldHint,
-                  ),
-                  keyboardType: TextInputType.emailAddress,
-                  validator: (value) {
-                    if (value == null || value.trim().isEmpty) {
-                      return context.loc.emailRequired;
-                    }
-                    if (!RegExp(
-                      r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$',
-                    ).hasMatch(value.trim())) {
-                      return context.loc.emailInvalid;
-                    }
-                    return null;
-                  },
-                ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: Text(context.loc.cancel),
-            ),
-            ElevatedButton(
-              onPressed: () {
-                if (formKey.currentState!.validate()) {
-                  final newFriend = UserEntity(
-                    uid: DateTime.now().millisecondsSinceEpoch.toString(),
-                    email: emailController.text.trim(),
-                    nickname: nameController.text.trim(),
-                    avatarBgColorValue: const Color(0xFF7A1C1C).toARGB32(),
-                    avatarForegroundColorValue: Colors.white.toARGB32(),
-                  );
-                  setState(() {
-                    _participants.add(newFriend);
-                  });
-                  Navigator.pop(context);
-                }
-              },
-              child: Text(context.loc.inviteButton),
-            ),
-          ],
-        );
-      },
-    );
-  }
 
   Widget _buildParticipantTile(UserEntity participant) {
     final isAdmin = participant.uid == 'admin_uid';

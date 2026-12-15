@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:secret_santa/core/extensions/context_extension.dart';
 
 class AddGroupPlaceholder extends StatelessWidget {
   const AddGroupPlaceholder({super.key});
@@ -15,7 +14,7 @@ class AddGroupPlaceholder extends StatelessWidget {
         borderRadius: BorderRadius.circular(30),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFFD32F2F).withOpacity(0.35),
+            color: const Color(0xFFD32F2F).withValues(alpha: 0.35),
             blurRadius: 12,
             offset: const Offset(0, 4),
           ),

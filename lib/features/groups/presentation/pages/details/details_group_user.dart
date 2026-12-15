@@ -525,7 +525,7 @@ class _DetailsGroupUserState extends State<DetailsGroupUser>
           const SizedBox(height: 16),
           
           // Lista przedmiotów
-          ...wishlistItems.map((item) => _buildWishlistItemCard(context, item, group.currency)).toList(),
+          ...wishlistItems.map((item) => _buildWishlistItemCard(context, item, group.currency)),
           
           const SizedBox(height: 40),
         ],
@@ -760,7 +760,7 @@ class _DetailsGroupUserState extends State<DetailsGroupUser>
               ],
             ),
           );
-        }).toList(),
+        }),
       ],
     );
   }

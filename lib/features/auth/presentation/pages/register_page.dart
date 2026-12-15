@@ -77,7 +77,7 @@ class _RegisterPageState extends State<RegisterPage> {
             email: email,
             password: password,
             avatarImageBytes: _avatarImageBytes,
-            avatarBgColorValue: _selectedAvatarColor.value,
+            avatarBgColorValue: _selectedAvatarColor.toARGB32(),
           ),
         );
   }
@@ -132,7 +132,7 @@ class _RegisterPageState extends State<RegisterPage> {
                           backgroundColor: Theme.of(context)
                               .colorScheme
                               .primary
-                              .withOpacity(0.15),
+                              .withValues(alpha: 0.15),
                           valueColor: AlwaysStoppedAnimation<Color>(
                             Theme.of(context).colorScheme.primary,
                           ),
