@@ -59,7 +59,7 @@ final participantTileComponent = WidgetbookComponent(
     WidgetbookUseCase(
       name: 'Interactive (Knobs)',
       builder: (context) {
-        final status = context.knobs.list<UserStatus>(
+        final status = context.knobs.object.dropdown<UserStatus>(
           label: 'Status',
           options: UserStatus.values,
           labelBuilder: (s) => s.name,

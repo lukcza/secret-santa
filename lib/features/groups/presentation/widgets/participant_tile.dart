@@ -182,7 +182,7 @@ class ParticipantTile extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        participant.nickname ?? participant.email!,
+                        participant.nickname ?? participant.email,
                         style: const TextStyle(
                           fontWeight: FontWeight.bold,
                           fontSize: 15,

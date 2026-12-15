@@ -1,7 +1,7 @@
 
 import 'package:flutter/material.dart';
 class GroupNameField extends StatefulWidget {
-  GroupNameField({super.key, required this.labelText, required this.hintText, required this.controller});
+  const GroupNameField({super.key, required this.labelText, required this.hintText, required this.controller});
 
   final String labelText;
   final String hintText;

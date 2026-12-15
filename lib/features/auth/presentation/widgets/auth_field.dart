@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 class AuthField extends StatefulWidget {
-  AuthField({
+  const AuthField({
     super.key,
     this.labelText = '',
     this.hintText = '',

@@ -1,13 +1,12 @@
-import 'dart:typed_data';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:secret_santa/features/auth/data/models/user_model.dart';
 import 'package:secret_santa/features/auth/domain/repositories/auth_repository.dart';
 import 'package:secret_santa/features/auth/domain/entities/user_entity.dart';
 import 'package:secret_santa/core/errors/failures.dart';
 import 'package:fpdart/fpdart.dart';
+import 'package:flutter/foundation.dart';
 
 class AuthRepositoryImpl implements AuthRepository {
   AuthRepositoryImpl({
@@ -67,16 +66,16 @@ class AuthRepositoryImpl implements AuthRepository {
   @override
   Future<Either<Failure, UserEntity>> getCurrentUser() async {
     try {
-      print("getCurrentUser: checking auth state...");
+      debugPrint("getCurrentUser: checking auth state...");
       final user = _firebaseAuth.currentUser;
-      print("getCurrentUser: currentUser = $user");
+      debugPrint("getCurrentUser: currentUser = $user");
       if (user == null) {
         return Left(AuthFailure('No user is currently signed in.'));
       }
       final currentUserModel = await _getUserModel(user.uid);
       return Right(currentUserModel.toEntity());
     } catch (e) {
-      print("getCurrentUser: error = $e");
+      debugPrint("getCurrentUser: error = $e");
       return Left(AuthFailure(e.toString()));
     }
   }
@@ -110,7 +109,7 @@ class AuthRepositoryImpl implements AuthRepository {
           photoUrl = await storageRef.getDownloadURL();
           await user.updatePhotoURL(photoUrl);
         } catch (e) {
-          print('Error uploading profile image: $e');
+          debugPrint('Error uploading profile image: $e');
         }
       }
 
@@ -127,7 +126,7 @@ class AuthRepositoryImpl implements AuthRepository {
           .collection('users')
           .doc(user.uid)
           .set(newUserModel.toMap());
-      print('User document created for UID: ${user.uid}');
+      debugPrint('User document created for UID: ${user.uid}');
       return Right(newUserModel.toEntity());
     } on FirebaseAuthException catch (e) {
       return Left(AuthFailure(_mapFirebaseError(e.code)));

@@ -5,7 +5,7 @@ class AuthState extends Equatable {
   final AuthStatus status;
   final UserEntity? user;
   final String? errorMessage;
-  AuthState(
+  const AuthState(
       {this.status = AuthStatus.initial, this.user, this.errorMessage}
   );
   AuthState copyWith({

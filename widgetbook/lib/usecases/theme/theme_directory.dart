@@ -246,7 +246,7 @@ Widget _colorTile(String name, Color color) {
             children: [
               Text(name),
               Text(
-                '#${color.value.toRadixString(16).toUpperCase().padLeft(8, '0')}',
+                '#${color.toARGB32().toRadixString(16).toUpperCase().padLeft(8, '0')}',
                 style: const TextStyle(
                   fontFamily: 'monospace',
                   fontSize: 12,

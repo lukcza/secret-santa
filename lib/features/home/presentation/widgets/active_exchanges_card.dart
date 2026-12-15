@@ -25,7 +25,7 @@ class ActiveExchangesCard extends StatelessWidget {
                 child: Icon(
                   Icons.ac_unit,
                   size: 150,
-                  color: Colors.white.withOpacity(0.2),
+                  color: Colors.white.withValues(alpha: 0.2),
                 ),
               ),
             ),
@@ -38,7 +38,7 @@ class ActiveExchangesCard extends StatelessWidget {
                       decoration: BoxDecoration(
                         color: Theme.of(
                           context,
-                        ).colorScheme.tertiary.withOpacity(0.1),
+                        ).colorScheme.tertiary.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(8.0),
                       ),
                       padding: const EdgeInsets.all(8.0),
@@ -49,8 +49,7 @@ class ActiveExchangesCard extends StatelessWidget {
                     ),
                     const SizedBox(width: 8.0),
                     Text(
-                      context.loc.season.toUpperCase() +
-                          ' ${DateTime.now().year}',
+                      '${context.loc.season.toUpperCase()} ${DateTime.now().year}',
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                         color: Theme.of(context).colorScheme.onPrimary,
                         fontWeight: FontWeight.bold,
@@ -59,7 +58,7 @@ class ActiveExchangesCard extends StatelessWidget {
                   ],
                 ),
                 Text(
-                  '${countActiveExchanges} ${context.loc.activeExchanges}',
+                  '$countActiveExchanges ${context.loc.activeExchanges}',
                   style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                     color: Theme.of(context).colorScheme.onPrimary,
                     fontSize: 37,
@@ -79,13 +78,8 @@ class ActiveExchangesCard extends StatelessWidget {
                       const SizedBox(width: 6.0),
                       Expanded(
                         child: Text(
-                          drawingTimeValue != 0
-                              ? context.loc.drawingIn +
-                                  ' ' +
-                                  drawingTimeValue +
-                                  ' ' +
-                                  drawingTimeUnit +
-                                  '.'
+                          drawingTimeValue != '0'
+                              ? '${context.loc.drawingIn} $drawingTimeValue $drawingTimeUnit.'
                               : '',
                           style: Theme.of(
                             context,

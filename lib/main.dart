@@ -16,11 +16,11 @@ void main() async{
   );
   await di.init();
   // Dodaj event od razu po inicjalizacji
-  print("main: Adding AuthCheckSession event");
+  debugPrint("main: Adding AuthCheckSession event");
   final authBloc = di.sl<AuthBloc>();
-  print("main: AuthBloc instance: $authBloc");
+  debugPrint("main: AuthBloc instance: $authBloc");
   authBloc.add(const AuthCheckSession());
-  print("main: Event added, running app");
+  debugPrint("main: Event added, running app");
   runApp(const MyApp());
 }
 

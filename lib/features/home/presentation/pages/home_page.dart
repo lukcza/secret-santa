@@ -45,13 +45,13 @@ class _HomePageState extends State<HomePage> {
           decoration: BoxDecoration(
             color: const Color(0xFF14271B),
             shape: BoxShape.circle,
-            border: Border.all(color: Colors.white.withOpacity(0.08)),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
           ),
           child: Stack(
             alignment: Alignment.center,
             children: [
               IconButton(
-                onPressed: () => print("notification button clicked"),
+                onPressed: () => debugPrint("notification button clicked"),
                 icon: const Icon(
                   Icons.emoji_events_rounded,
                   color: Color(0xFFD32F2F),
@@ -191,7 +191,7 @@ class _HomePageState extends State<HomePage> {
                           Text(
                             'Create or join a group to start gift sharing!',
                             style: TextStyle(
-                              color: Colors.white.withOpacity(0.6),
+                              color: Colors.white.withValues(alpha: 0.6),
                               fontSize: 13,
                             ),
                             textAlign: TextAlign.center,
@@ -226,7 +226,7 @@ class _HomePageState extends State<HomePage> {
       ),
       bottomNavigationBar: BottomNavBar(
         currentIndex: 0,
-        onTap: (index) => print("navigation button clicked with index: $index"),
+        onTap: (index) => debugPrint("navigation button clicked with index: $index"),
       ),
     );
   }

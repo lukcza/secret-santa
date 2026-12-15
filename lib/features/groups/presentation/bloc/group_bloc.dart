@@ -90,7 +90,7 @@ class GroupBloc extends Bloc<GroupEvent, GroupState> {
     });
 
     on<LeaveGroupEvent>((event, emit) async {
-      final result = await leaveGroup(event.groupId);
+      await leaveGroup(event.groupId);
       emit(state.copyWith(joinStatus: JoinGroupStatus.left));
     });
     on<CreateGroupEvent>((event, emit) async {

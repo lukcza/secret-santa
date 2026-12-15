@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:secret_santa/core/extensions/context_extension.dart';
-import 'package:secret_santa/core/l10n/app_localizations.dart';
 import 'package:secret_santa/features/auth/domain/entities/user_entity.dart';
 import 'package:secret_santa/features/groups/domain/entities/group_entity.dart';
 import 'package:secret_santa/features/groups/presentation/widgets/participant_tile.dart';
@@ -63,7 +62,7 @@ class _ParticipantsListState extends State<ParticipantsList>
             Icon(
               Icons.group_off_outlined,
               size: 56,
-              color: Theme.of(context).colorScheme.onSurface.withOpacity(0.25),
+              color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.25),
             ),
             const SizedBox(height: 12),
             Text(
@@ -71,7 +70,7 @@ class _ParticipantsListState extends State<ParticipantsList>
               style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w600,
-                color: Theme.of(context).colorScheme.onSurface.withOpacity(0.4),
+                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.4),
               ),
             ),
             const SizedBox(height: 4),
@@ -80,7 +79,7 @@ class _ParticipantsListState extends State<ParticipantsList>
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 13,
-                color: Theme.of(context).colorScheme.onSurface.withOpacity(0.3),
+                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3),
               ),
             ),
           ],

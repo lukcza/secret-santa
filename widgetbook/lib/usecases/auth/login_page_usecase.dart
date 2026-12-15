@@ -14,7 +14,7 @@ const _fakeUser = UserEntity(
 );
 
 class _FakeAuthBloc extends Bloc<AuthEvent, AuthState> implements AuthBloc {
-  _FakeAuthBloc(AuthState initialState) : super(initialState) {
+  _FakeAuthBloc(super.initialState) {
     on<AuthSignInRequested>((event, emit) {});
     on<AuthSignUpRequested>((event, emit) {});
     on<AuthSignOutRequested>((event, emit) {});

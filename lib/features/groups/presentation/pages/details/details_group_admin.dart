@@ -19,8 +19,8 @@ import 'package:go_router/go_router.dart';
 /// - [group.matches.isEmpty] → tryb rekrutacji: InviteCard, lista uczestników, "Start Drawing"
 /// - [group.matches.isNotEmpty] → tryb po losowaniu: lista wylosowanych par (read-only)
 class DetailsGroupAdmin extends StatefulWidget {
-  DetailsGroupAdmin({super.key, required this.group});
-  GroupEntity group;
+  const DetailsGroupAdmin({super.key, required this.group});
+  final GroupEntity group;
 
   @override
   State<DetailsGroupAdmin> createState() => _DetailsGroupAdminState();
@@ -28,30 +28,31 @@ class DetailsGroupAdmin extends StatefulWidget {
 
 class _DetailsGroupAdminState extends State<DetailsGroupAdmin> {
   List<UserEntity> users = [];
+  late GroupEntity _group = widget.group;
 
   @override
   void initState() {
     super.initState();
     context.read<GroupBloc>().add(
-      GetGroupParticipantsEvent(groupId: widget.group.id),
+      GetGroupParticipantsEvent(groupId: _group.id),
     );
   }
 
   void Function(List<String>? emails)? _onBack() {
     return (emails) {
       setState(() {
-        final Map<String, UserStatus> map = Map.from(widget.group.participants);
-        final List<String> uids = List.from(widget.group.participantsUIDs);
+        final Map<String, UserStatus> map = Map.from(_group.participants);
+        final List<String> uids = List.from(_group.participantsUIDs);
         for (String email in emails!) {
           if (map.containsKey(email)) continue;
           map[email] = UserStatus.invited;
           uids.add(email);
         }
-        final updatedGroup = widget.group.copyWith(
+        final updatedGroup = _group.copyWith(
           participants: map,
           participantsUIDs: uids,
         );
-        widget.group = updatedGroup;
+        _group = updatedGroup;
         context.read<GroupBloc>().add(UpdateGroupEvent(updatedGroup));
       });
     };
@@ -100,7 +101,7 @@ class _DetailsGroupAdminState extends State<DetailsGroupAdmin> {
         }
       },
       builder: (context, state) {
-        final group = state.group ?? widget.group;
+        final group = state.group ?? _group;
         final hasMatches = group.matches.isNotEmpty;
 
         return PopScope(

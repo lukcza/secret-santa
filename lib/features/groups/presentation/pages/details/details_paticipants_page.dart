@@ -57,11 +57,6 @@ class _DetailsParticipantsPageState extends State<DetailsParticipantsPage>
   List<UserEntity> get _otherParticipants =>
       widget.users.where((u) => u.uid != widget.participant.uid).toList();
 
-  List<String> get _otherParticipantsUIDs =>
-      widget.group.participantsUIDs
-          .where((u) => u != widget.participant.uid)
-          .toList();
-
   void _toggleExclusion(String uid) {
     setState(() {
       if (_excludedUIDs.contains(uid)) {
@@ -254,10 +249,10 @@ class _ParticipantHeader extends StatelessWidget {
       decoration: BoxDecoration(
         color: colorScheme.surface,
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: colorScheme.onSurface.withOpacity(0.08)),
+        border: Border.all(color: colorScheme.onSurface.withValues(alpha: 0.08)),
         boxShadow: [
           BoxShadow(
-            color: AppTheme.primary.withOpacity(0.06),
+            color: AppTheme.primary.withValues(alpha: 0.06),
             blurRadius: 16,
             offset: const Offset(0, 4),
           ),
@@ -319,7 +314,7 @@ class _ParticipantHeader extends StatelessWidget {
                 Text(
                   participant.email,
                   style: TextStyle(
-                    color: colorScheme.onSurface.withOpacity(0.5),
+                    color: colorScheme.onSurface.withValues(alpha: 0.5),
                     fontSize: 13,
                   ),
                   overflow: TextOverflow.ellipsis,
@@ -345,9 +340,9 @@ class _Badge extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.15),
+        color: color.withValues(alpha: 0.15),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: color.withOpacity(0.4)),
+        border: Border.all(color: color.withValues(alpha: 0.4)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -402,13 +397,13 @@ class _SectionHeader extends StatelessWidget {
           subtitle,
           style: TextStyle(
             fontSize: 12,
-            color: Theme.of(context).colorScheme.onSurface.withOpacity(0.55),
+            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.55),
           ),
         ),
         const SizedBox(height: 4),
         Divider(
           thickness: 1,
-          color: Theme.of(context).colorScheme.onSurface.withOpacity(0.08),
+          color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.08),
         ),
       ],
     );
@@ -445,13 +440,13 @@ class _ExclusionTile extends StatelessWidget {
       curve: Curves.easeInOut,
       decoration: BoxDecoration(
         color:
-            excluded ? AppTheme.primary.withOpacity(0.07) : colorScheme.surface,
+            excluded ? AppTheme.primary.withValues(alpha: 0.07) : colorScheme.surface,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color:
               excluded
-                  ? AppTheme.primary.withOpacity(0.4)
-                  : colorScheme.onSurface.withOpacity(0.08),
+                  ? AppTheme.primary.withValues(alpha: 0.4)
+                  : colorScheme.onSurface.withValues(alpha: 0.08),
           width: excluded ? 1.5 : 1.0,
         ),
       ),
@@ -508,7 +503,7 @@ class _ExclusionTile extends StatelessWidget {
                       user.email,
                       style: TextStyle(
                         fontSize: 12,
-                        color: colorScheme.onSurface.withOpacity(0.5),
+                        color: colorScheme.onSurface.withValues(alpha: 0.5),
                       ),
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -561,9 +556,9 @@ class _ExclusionChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
-        color: filled ? color : color.withOpacity(0.08),
+        color: filled ? color : color.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(20),
-        border: filled ? null : Border.all(color: color.withOpacity(0.4)),
+        border: filled ? null : Border.all(color: color.withValues(alpha: 0.4)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -598,9 +593,9 @@ class _ExclusionsSummary extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppTheme.primary.withOpacity(0.07),
+        color: AppTheme.primary.withValues(alpha: 0.07),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppTheme.primary.withOpacity(0.2)),
+        border: Border.all(color: AppTheme.primary.withValues(alpha: 0.2)),
       ),
       child: Row(
         children: [
@@ -615,7 +610,7 @@ class _ExclusionsSummary extends StatelessWidget {
                 ),
                 children: [
                   TextSpan(
-                    text: context.loc.excludedCountOf(excludedCount, totalCount) + ' ',
+                    text: '${context.loc.excludedCountOf(excludedCount, totalCount)} ',
                     style: const TextStyle(
                       fontWeight: FontWeight.bold,
                       color: AppTheme.primary,
@@ -643,13 +638,13 @@ class _EmptyExclusionsHint extends StatelessWidget {
             Icon(
               Icons.people_outline_rounded,
               size: 48,
-              color: Theme.of(context).colorScheme.onSurface.withOpacity(0.25),
+              color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.25),
             ),
             const SizedBox(height: 8),
             Text(
               context.loc.noMoreParticipants,
               style: TextStyle(
-                color: Theme.of(context).colorScheme.onSurface.withOpacity(0.4),
+                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.4),
                 fontSize: 14,
               ),
             ),
@@ -683,14 +678,14 @@ class _RemoveButton extends StatelessWidget {
             side: BorderSide(
               color:
                   isAdmin
-                      ? AppTheme.primaryLight.withOpacity(0.25)
-                      : AppTheme.primaryLight.withOpacity(0.6),
+                      ? AppTheme.primaryLight.withValues(alpha: 0.25)
+                      : AppTheme.primaryLight.withValues(alpha: 0.6),
             ),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(16),
             ),
             padding: const EdgeInsets.symmetric(vertical: 16),
-            disabledForegroundColor: AppTheme.primaryLight.withOpacity(0.35),
+            disabledForegroundColor: AppTheme.primaryLight.withValues(alpha: 0.35),
           ),
           icon: const Icon(Icons.person_remove_rounded),
           label: Text(
@@ -706,7 +701,7 @@ class _RemoveButton extends StatelessWidget {
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 11,
-                color: Theme.of(context).colorScheme.onSurface.withOpacity(0.4),
+                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.4),
               ),
             ),
           ),
@@ -732,7 +727,7 @@ class _RemoveConfirmDialog extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: AppTheme.primary.withOpacity(0.12),
+              color: AppTheme.primary.withValues(alpha: 0.12),
               shape: BoxShape.circle,
             ),
             child: const Icon(
@@ -765,7 +760,7 @@ class _RemoveConfirmDialog extends StatelessWidget {
         TextButton(
           onPressed: () => Navigator.of(context).pop(false),
           style: TextButton.styleFrom(
-            foregroundColor: colorScheme.onSurface.withOpacity(0.6),
+            foregroundColor: colorScheme.onSurface.withValues(alpha: 0.6),
           ),
           child: Text(context.loc.cancel),
         ),

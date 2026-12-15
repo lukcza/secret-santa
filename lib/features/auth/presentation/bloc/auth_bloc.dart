@@ -5,6 +5,7 @@ import 'package:secret_santa/features/auth/domain/usecases/sign_out_user.dart';
 import 'auth_event.dart';
 import 'auth_state.dart';
 import 'package:secret_santa/features/auth/domain/usecases/login_user.dart';
+import 'package:flutter/foundation.dart';
 
 class AuthBloc extends Bloc<AuthEvent, AuthState> {
   AuthBloc({
@@ -74,16 +75,16 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       );
     });
     on<AuthCheckSession>((event, emit) async {
-      print("AuthCheckSession: checking session...");
+      debugPrint("AuthCheckSession: checking session...");
       final currentUserResult = await getCurrentUser();
-      print("AuthCheckSession: result = $currentUserResult");
+      debugPrint("AuthCheckSession: result = $currentUserResult");
       currentUserResult.fold(
         (failure) {
-          print("AuthCheckSession: unauthenticated - ${failure.message}");
+          debugPrint("AuthCheckSession: unauthenticated - ${failure.message}");
           emit(state.copyWith(status: AuthStatus.unauthenticated, clearUser: true, clearErrorMessage: true));
         },
         (user) {
-          print("AuthCheckSession: authenticated - ${user.email}");
+          debugPrint("AuthCheckSession: authenticated - ${user.email}");
           emit(state.copyWith(status: AuthStatus.authenticated, user: user));
         },
       );
