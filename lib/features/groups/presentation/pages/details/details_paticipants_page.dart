@@ -240,6 +240,7 @@ class _ParticipantHeader extends StatelessWidget {
   IconData get _avatarIcon =>
       participant.avatarIconCodePoint != null
           ? IconData(
+            // ignore: non_const_argument_for_const_parameter
             participant.avatarIconCodePoint!,
             fontFamily: 'MaterialIcons',
           )
@@ -473,6 +474,7 @@ class _ExclusionTile extends StatelessWidget {
                         user.avatarIconCodePoint != null
                             ? Icon(
                               IconData(
+                                // ignore: non_const_argument_for_const_parameter
                                 user.avatarIconCodePoint!,
                                 fontFamily: 'MaterialIcons',
                               ),

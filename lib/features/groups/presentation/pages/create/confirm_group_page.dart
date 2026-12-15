@@ -273,6 +273,7 @@ class _ConfirmGroupPageState extends State<ConfirmGroupPage> {
     final iconData =
         participant.avatarIconCodePoint != null
             ? IconData(
+              // ignore: non_const_argument_for_const_parameter
               participant.avatarIconCodePoint!,
               fontFamily: 'MaterialIcons',
             )
