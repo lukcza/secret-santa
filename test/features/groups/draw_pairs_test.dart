@@ -9,6 +9,11 @@ import 'package:secret_santa/features/groups/presentation/bloc/group_bloc.dart';
 import 'package:secret_santa/features/groups/presentation/bloc/group_event.dart';
 import 'package:secret_santa/features/groups/presentation/bloc/group_state.dart';
 import 'package:secret_santa/features/groups/domain/usecases/create_group.dart';
+import 'package:secret_santa/features/groups/domain/usecases/add_wishlist_item.dart';
+import 'package:secret_santa/features/groups/domain/usecases/get_group_by_id.dart';
+import 'package:secret_santa/features/groups/domain/usecases/get_group_by_invite_code.dart';
+import 'package:secret_santa/features/groups/domain/usecases/get_group_wishlist.dart';
+import 'package:secret_santa/features/groups/domain/usecases/remove_wishlist_item.dart';
 import 'package:secret_santa/features/groups/domain/usecases/generate_group_code.dart';
 import 'package:secret_santa/features/groups/domain/usecases/get_groups_participants.dart';
 import 'package:secret_santa/features/groups/domain/usecases/join_group.dart';
@@ -56,6 +61,31 @@ class FakeGetGroupsParticipants implements GetGroupsParticipants {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+class FakeGetGroupWishlist implements GetGroupWishlist {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class FakeAddWishlistItem implements AddWishlistItem {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class FakeRemoveWishlistItem implements RemoveWishlistItem {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class FakeGetGroupByInviteCode implements GetGroupByInviteCode {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class FakeGetGroupById implements GetGroupById {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 void main() {
   late FakeJoinGroup fakeJoinGroup;
   late FakeCreateGroup fakeCreateGroup;
@@ -80,6 +110,11 @@ void main() {
       updateGroup: fakeUpdateGroup,
       generateGroupCode: fakeGenerateGroupCode,
       getGroupsParticipants: fakeGetGroupsParticipants,
+      getGroupWishlist: FakeGetGroupWishlist(),
+      addWishlistItem: FakeAddWishlistItem(),
+      removeWishlistItem: FakeRemoveWishlistItem(),
+      getGroupByInviteCode: FakeGetGroupByInviteCode(),
+      getGroupById: FakeGetGroupById(),
     );
   });
 
@@ -98,7 +133,7 @@ void main() {
       // assert/wait for state change
       await expectLater(
         groupBloc.stream,
-        emits(isA<GroupState>().having((state) => state.matches.length, 'matches count', 3)),
+        emitsThrough(isA<GroupState>().having((state) => state.matches.length, 'matches count', 3)),
       );
 
       final matches = groupBloc.state.matches;
@@ -124,7 +159,7 @@ void main() {
         emits(isA<GroupState>().having(
           (state) => state.status, 'status', GroupStatus.error
         ).having(
-          (state) => state.errorMessage, 'errorMessage', 'Za mało uczestników (minimum 3)'
+          (state) => state.errorMessage, 'errorMessage', 'Too few participants (minimum 3)'
         )),
       );
     });
