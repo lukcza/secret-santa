@@ -39,6 +39,19 @@ void main() {
     expect(Validators.validateGroupCode('  AB12CD \n'), isNull);
   });
 
+  test('digits only is valid', () {
+    expect(Validators.validateGroupCode('123456'), isNull);
+  });
+
+  test('non-ASCII letters and inner newline return invalid message', () {
+    expect(Validators.validateGroupCode('ĄB12CD'), invalid);
+    expect(Validators.validateGroupCode('AB12\nCD'), invalid);
+  });
+
+  test('regex does not accept a trailing newline', () {
+    expect(RegExp(r'^[A-Z0-9]+$').hasMatch('AB12CD\n'), isFalse);
+  });
+
   test('custom messages and length', () {
     expect(Validators.validateGroupCode('', emptyMessage: 'e'), 'e');
     expect(Validators.validateGroupCode('A', invalidMessage: 'i'), 'i');
