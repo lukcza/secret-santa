@@ -1,0 +1,17 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: ['lab/**']
+
+jobs:
+  repo-rules:
+    name: repo-rules
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Changelog entry for code changes
+        run: bash tool/check_changelog.sh "${{ github.base_ref || 'main' }}"
