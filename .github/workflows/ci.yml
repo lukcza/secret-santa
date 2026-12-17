@@ -14,7 +14,7 @@ jobs:
         with:
           fetch-depth: 0
       - name: Changelog entry for code changes
-        run: bash tool/check_changelog.sh "${{ github.base_ref || 'main' }}" "${{ github.event.pull_request.number }}"
+        run: bash tool/check_changelog.sh "${{ github.base_ref || 'main' }}" "${{ github.event.pull_request.id }}"
 
   test-index:
     name: test-index

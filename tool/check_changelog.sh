@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Every change under lib/ needs a line in CHANGELOG.md (under "Unreleased"),
-# and the line must reference this pull request as "(#<number>)".
+# and the line must end with the GitHub id of this pull request as "(pr-<id>)".
 set -euo pipefail
 base="${1:-main}"
 pr="${2:-}"
@@ -16,9 +16,9 @@ if ! grep -qx 'CHANGELOG.md' <<<"$changed"; then
 fi
 if [ -n "$pr" ]; then
   added="$(git diff "origin/${base}...HEAD" -- CHANGELOG.md | grep -E '^\+[^+]' || true)"
-  if ! grep -qF -- "(#${pr})" <<<"$added"; then
-    echo "ERROR: the CHANGELOG.md entry does not reference this pull request."
-    echo "End the line you added with (#${pr})."
+  if ! grep -qF -- "(pr-${pr})" <<<"$added"; then
+    echo "ERROR: the CHANGELOG.md entry does not carry this pull request id."
+    echo "End the line you added with (pr-${pr})."
     exit 1
   fi
 fi
