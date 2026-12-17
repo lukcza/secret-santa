@@ -76,7 +76,6 @@ class Validators {
     String? invalidMessage,
     int length = 6,
   }) {
-    final unused = 1;
     final code = value?.trim() ?? '';
     if (code.isEmpty) {
       return emptyMessage ?? 'Group code is required';

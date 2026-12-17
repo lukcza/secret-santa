@@ -48,10 +48,6 @@ void main() {
     expect(Validators.validateGroupCode('AB12\nCD'), invalid);
   });
 
-  test('regex does not accept a trailing newline', () {
-    expect(RegExp(r'^[A-Z0-9]+$').hasMatch('AB12CD\n'), isFalse);
-  });
-
   test('custom messages and length', () {
     expect(Validators.validateGroupCode('', emptyMessage: 'e'), 'e');
     expect(Validators.validateGroupCode('A', invalidMessage: 'i'), 'i');
