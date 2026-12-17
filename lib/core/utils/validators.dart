@@ -61,6 +61,23 @@ class Validators {
     return null;
   }
 
+  static String? validateParticipantCount(
+    String? value, {
+    String? emptyMessage,
+    String? invalidMessage,
+    int min = 3,
+    int max = 50,
+  }) {
+    if (value == null || value.trim().isEmpty) {
+      return emptyMessage ?? 'Number of participants is required';
+    }
+    final count = int.tryParse(value.trim());
+    if (count == null || count < min || count > max) {
+      return invalidMessage ?? 'Enter a whole number from $min to $max';
+    }
+    return null;
+  }
+
   static String? validateRequired(String? value, {String? message}) {
     if (value == null || value.trim().isEmpty) {
       return message ?? 'This field is required';
