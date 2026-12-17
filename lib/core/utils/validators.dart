@@ -67,4 +67,19 @@ class Validators {
     }
     return null;
   }
+
+  static String? validateWishlistItem(
+    String? value, {
+    String? emptyMessage,
+    String? tooLongMessage,
+    int maxLength = 60,
+  }) {
+    if (value == null || value.trim().isEmpty) {
+      return emptyMessage ?? 'Item is required';
+    }
+    if (value.trim().length > maxLength) {
+      return tooLongMessage ?? 'Item must be at most $maxLength characters';
+    }
+    return null;
+  }
 }
