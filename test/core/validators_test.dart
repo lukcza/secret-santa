@@ -41,5 +41,12 @@ void main() {
         'long',
       );
     });
+
+    test('min length is checked before max length', () {
+      expect(
+        Validators.validateName('abc', minLength: 5, maxLength: 2),
+        'Name must be at least 5 characters',
+      );
+    });
   });
 }
