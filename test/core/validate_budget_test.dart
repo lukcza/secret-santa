@@ -13,6 +13,9 @@ void main() {
       expect(Validators.validateBudget('abc'), 'Enter a valid number');
       expect(Validators.validateBudget('12abc'), 'Enter a valid number');
       expect(Validators.validateBudget('1.2.3'), 'Enter a valid number');
+      expect(Validators.validateBudget('1e3'), 'Enter a valid number');
+      expect(Validators.validateBudget('0x10'), 'Enter a valid number');
+      expect(Validators.validateBudget('1,000.50'), 'Enter a valid number');
       expect(Validators.validateBudget('NaN'), 'Enter a valid number');
       expect(Validators.validateBudget('Infinity'), 'Enter a valid number');
     });

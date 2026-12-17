@@ -1,6 +1,8 @@
 class Validators {
   static final RegExp emailRegex = RegExp(r'^[^@]+@[^@]+\.[^@]+');
 
+  static final RegExp _plainDecimalRegex = RegExp(r'^-?(\d+\.?\d*|\.\d+)$');
+
   static String? validateEmail(
     String? value, {
     String? emptyMessage,
@@ -69,7 +71,11 @@ class Validators {
     if (value == null || value.trim().isEmpty) {
       return 'Budget is required';
     }
-    final number = double.tryParse(value.trim().replaceAll(',', '.'));
+    final normalized = value.trim().replaceAll(',', '.');
+    if (!_plainDecimalRegex.hasMatch(normalized)) {
+      return 'Enter a valid number';
+    }
+    final number = double.tryParse(normalized);
     if (number == null || !number.isFinite) {
       return 'Enter a valid number';
     }
