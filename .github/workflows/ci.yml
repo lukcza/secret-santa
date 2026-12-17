@@ -25,3 +25,15 @@ jobs:
           fetch-depth: 0
       - name: Register new test files
         run: bash tool/check_test_index.sh "${{ github.base_ref || 'main' }}"
+
+  analyze:
+    name: analyze
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.44.3'
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze
