@@ -15,3 +15,13 @@ jobs:
           fetch-depth: 0
       - name: Changelog entry for code changes
         run: bash tool/check_changelog.sh "${{ github.base_ref || 'main' }}"
+
+  test-index:
+    name: test-index
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Register new test files
+        run: bash tool/check_test_index.sh "${{ github.base_ref || 'main' }}"
