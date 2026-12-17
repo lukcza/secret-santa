@@ -26,6 +26,8 @@ void main() {
       expect(Validators.validateParticipantCount('abc'), invalidMsg);
       expect(Validators.validateParticipantCount('4.5'), invalidMsg);
       expect(Validators.validateParticipantCount('-5'), invalidMsg);
+      expect(Validators.validateParticipantCount('0x10'), invalidMsg);
+      expect(Validators.validateParticipantCount('+5'), invalidMsg);
     });
 
     test('surrounding spaces are trimmed', () {
