@@ -1,6 +1,8 @@
 class Validators {
   static final RegExp emailRegex = RegExp(r'^[^@]+@[^@]+\.[^@]+');
 
+  static final RegExp _digitsOnly = RegExp(r'^\d+$');
+
   static String? validateEmail(
     String? value, {
     String? emptyMessage,
@@ -57,6 +59,24 @@ class Validators {
     }
     if (value.trim().length < minLength) {
       return tooShortMessage ?? 'Name must be at least $minLength characters';
+    }
+    return null;
+  }
+
+  static String? validateParticipantCount(
+    String? value, {
+    String? emptyMessage,
+    String? invalidMessage,
+    int min = 3,
+    int max = 50,
+  }) {
+    if (value == null || value.trim().isEmpty) {
+      return emptyMessage ?? 'Number of participants is required';
+    }
+    final text = value.trim();
+    final count = _digitsOnly.hasMatch(text) ? int.tryParse(text) : null;
+    if (count == null || count < min || count > max) {
+      return invalidMessage ?? 'Enter a whole number from $min to $max';
     }
     return null;
   }
