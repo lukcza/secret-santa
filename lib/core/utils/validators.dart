@@ -50,13 +50,18 @@ class Validators {
     String? value, {
     String? emptyMessage,
     String? tooShortMessage,
+    String? tooLongMessage,
     int minLength = 2,
+    int maxLength = 40,
   }) {
     if (value == null || value.trim().isEmpty) {
       return emptyMessage ?? 'Name is required';
     }
     if (value.trim().length < minLength) {
       return tooShortMessage ?? 'Name must be at least $minLength characters';
+    }
+    if (value.trim().length > maxLength) {
+      return tooLongMessage ?? 'Name must be at most $maxLength characters';
     }
     return null;
   }
