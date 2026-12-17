@@ -30,6 +30,10 @@ void main() {
   test('special character is invalid', () {
     expect(Validators.validateGroupCode('AB12C!'), invalid);
   });
+  test('inner whitespace and non-ASCII letters are invalid', () {
+    expect(Validators.validateGroupCode('AB 2CD'), invalid);
+    expect(Validators.validateGroupCode('ĄB12CD'), invalid);
+  });
   test('surrounding whitespace is trimmed', () {
     expect(Validators.validateGroupCode('  AB12CD \n'), isNull);
   });
