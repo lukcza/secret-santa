@@ -67,4 +67,23 @@ class Validators {
     }
     return null;
   }
+
+  static final RegExp _groupCodeChars = RegExp(r'^[A-Z0-9]+$');
+
+  static String? validateGroupCode(
+    String? value, {
+    String? emptyMessage,
+    String? invalidMessage,
+    int length = 6,
+  }) {
+    final code = value?.trim() ?? '';
+    if (code.isEmpty) {
+      return emptyMessage ?? 'Group code is required';
+    }
+    if (code.length != length || !_groupCodeChars.hasMatch(code)) {
+      return invalidMessage ??
+          'Group code must be $length characters: A-Z and 0-9';
+    }
+    return null;
+  }
 }
