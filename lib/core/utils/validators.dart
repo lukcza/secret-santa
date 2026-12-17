@@ -61,6 +61,27 @@ class Validators {
     return null;
   }
 
+  static String? validateBudget(
+    String? value, {
+    double min = 1,
+    double max = 10000,
+  }) {
+    if (value == null || value.trim().isEmpty) {
+      return 'Budget is required';
+    }
+    final parsed = double.tryParse(value.trim().replaceAll(',', '.'));
+    if (parsed == null || !parsed.isFinite) {
+      return 'Enter a valid number';
+    }
+    if (parsed < min) {
+      return 'Budget must be at least $min';
+    }
+    if (parsed > max) {
+      return 'Budget must be at most $max';
+    }
+    return null;
+  }
+
   static String? validateRequired(String? value, {String? message}) {
     if (value == null || value.trim().isEmpty) {
       return message ?? 'This field is required';
