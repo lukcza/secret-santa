@@ -62,5 +62,15 @@ void main() {
         'Budget must be at most 10000.0',
       );
     });
+
+    test('documents accepted and rejected plain decimal forms', () {
+      expect(Validators.validateBudget('.5'), 'Budget must be at least 1.0');
+      expect(Validators.validateBudget('5.'), isNull);
+      expect(Validators.validateBudget('-0'), 'Budget must be at least 1.0');
+      expect(Validators.validateBudget('+5'), 'Enter a valid number');
+      // Comma is always a decimal separator, so '1,000' means 1.0.
+      expect(Validators.validateBudget('1,000'), isNull);
+      expect(Validators.validateBudget('0,500'), 'Budget must be at least 1.0');
+    });
   });
 }
