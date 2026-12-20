@@ -29,12 +29,13 @@ class _CustomConfirmButtonState extends State<CustomConfirmButton> {
     final isDisabled = widget.onTap == null;
     return GestureDetector(
       onTapDown: isDisabled ? null : (_) => setState(() => _pressed = true),
-      onTapUp: isDisabled
-          ? null
-          : (_) {
-              setState(() => _pressed = false);
-              widget.onTap?.call();
-            },
+      onTapUp:
+          isDisabled
+              ? null
+              : (_) {
+                setState(() => _pressed = false);
+                widget.onTap?.call();
+              },
       onTapCancel: isDisabled ? null : () => setState(() => _pressed = false),
       child: AnimatedScale(
         scale: _pressed ? 0.97 : 1.0,
@@ -42,80 +43,57 @@ class _CustomConfirmButtonState extends State<CustomConfirmButton> {
         curve: Curves.easeOut,
         child: Container(
           width: double.infinity,
-          height: 58,
+          height: 52,
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
-            gradient: isDisabled
-                ? LinearGradient(
-                    colors: [
-                      cs.onSurface.withValues(alpha: 0.15),
-                      cs.onSurface.withValues(alpha: 0.10),
-                    ],
-                  )
-                : LinearGradient(
-                    colors: [
-                      cs.primary,
-                      Color.lerp(cs.primary, cs.tertiary, 0.45)!,
-                      cs.primary.withValues(alpha: 0.85),
-                    ],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-            boxShadow: isDisabled
-                ? []
-                : [
-                    BoxShadow(
-                      color: cs.primary.withValues(alpha: 0.40),
-                      blurRadius: 16,
-                      offset: const Offset(0, 5),
-                    ),
-                  ],
+            borderRadius: BorderRadius.circular(12),
+            color:
+                isDisabled ? cs.onSurface.withValues(alpha: 0.15) : cs.primary,
           ),
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(12),
             child: Stack(
               alignment: Alignment.center,
               children: [
                 if (!isDisabled)
                   AnimatedBuilder(
                     animation: widget.shimmerAnim,
-                    builder: (_, __) => Container(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment(
-                            widget.shimmerAnim.value - 0.4,
-                            -1,
+                    builder:
+                        (_, __) => Container(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment(
+                                widget.shimmerAnim.value - 0.4,
+                                -1,
+                              ),
+                              end: Alignment(widget.shimmerAnim.value + 0.4, 1),
+                              colors: [
+                                Colors.transparent,
+                                Colors.white.withValues(alpha: 0.10),
+                                Colors.transparent,
+                              ],
+                            ),
                           ),
-                          end: Alignment(widget.shimmerAnim.value + 0.4, 1),
-                          colors: [
-                            Colors.transparent,
-                            Colors.white.withValues(alpha: 0.10),
-                            Colors.transparent,
-                          ],
                         ),
-                      ),
-                    ),
                   ),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(
-                      widget.confirmed
-                          ? Icons.check_circle_rounded
-                          : Icons.check_rounded,
-                      color: Colors.white,
-                      size: 20,
-                    ),
-                    const SizedBox(width: 8),
+                    if (widget.confirmed) ...[
+                      const Icon(
+                        Icons.check_circle_rounded,
+                        color: Colors.white,
+                        size: 18,
+                      ),
+                      const SizedBox(width: 8),
+                    ],
                     Text(
                       widget.confirmed
                           ? widget.confirmedLabel
                           : widget.unconfirmedLabel,
                       style: const TextStyle(
                         color: Colors.white,
-                        fontWeight: FontWeight.w800,
-                        fontSize: 16,
-                        letterSpacing: 0.5,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 15,
                       ),
                     ),
                   ],

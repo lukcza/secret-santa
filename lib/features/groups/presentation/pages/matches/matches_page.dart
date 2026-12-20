@@ -72,6 +72,12 @@ class _MatchesPageState extends State<MatchesPage> {
     );
   }
 
+  TextStyle _columnHeaderStyle(BuildContext context) => TextStyle(
+    fontSize: 13,
+    fontWeight: FontWeight.w500,
+    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
+  );
+
   @override
   Widget build(BuildContext context) {
     return BlocConsumer<GroupBloc, GroupState>(
@@ -131,13 +137,20 @@ class _MatchesPageState extends State<MatchesPage> {
         return Stack(
           children: [
             Scaffold(
-              extendBodyBehindAppBar: true,
               appBar: AppBar(
                 backgroundColor: Colors.transparent,
                 elevation: 0,
                 scrolledUnderElevation: 0,
+                centerTitle: true,
+                title: Text(
+                  context.loc.drawnPairsTitle,
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
                 leading: IconButton(
-                  icon: const Icon(Icons.arrow_back_ios_new_rounded),
+                  icon: const Icon(Icons.chevron_left_rounded, size: 32),
                   onPressed: () => context.pop(),
                 ),
               ),
@@ -146,35 +159,21 @@ class _MatchesPageState extends State<MatchesPage> {
                   children: [
                     // ── Nagłówki kolumn ──
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(14, 16, 14, 4),
+                      padding: const EdgeInsets.fromLTRB(20, 48, 16, 16),
                       child: Row(
                         children: [
-                          Expanded(
+                          // szerokość dopasowana do kolumny awatara odbiorcy w MatchTile
+                          SizedBox(
+                            width: 196,
                             child: Text(
                               context.loc.giversColumnHeader,
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                                color: Theme.of(
-                                  context,
-                                ).colorScheme.onSurface.withValues(alpha: 0.5),
-                                letterSpacing: 0.8,
-                              ),
+                              style: _columnHeaderStyle(context),
                             ),
                           ),
-                          // spacer dopasowany do szerokości ikony strzałki w MatchTile
-                          const SizedBox(width: 42),
                           Expanded(
                             child: Text(
                               context.loc.receiversColumnHeader,
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                                color: Theme.of(
-                                  context,
-                                ).colorScheme.onSurface.withValues(alpha: 0.5),
-                                letterSpacing: 0.8,
-                              ),
+                              style: _columnHeaderStyle(context),
                             ),
                           ),
                         ],
@@ -326,15 +325,8 @@ class _MatchesActionsState extends State<_MatchesActions>
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-      decoration: BoxDecoration(
-        color: cs.surface,
-        border: Border(
-          top: BorderSide(color: cs.onSurface.withValues(alpha: 0.08)),
-        ),
-      ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -343,7 +335,7 @@ class _MatchesActionsState extends State<_MatchesActions>
             icon: Icons.shuffle_rounded,
             onTap: widget.onDraw,
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 11),
           CustomConfirmButton(
             shimmerAnim: _shimmerAnim,
             confirmed: widget.confirmed,

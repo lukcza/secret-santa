@@ -23,20 +23,13 @@ class MatchTile extends StatelessWidget {
       width: double.infinity,
       child: Container(
         margin: const EdgeInsets.symmetric(vertical: 5),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         decoration: BoxDecoration(
           color: cs.surface,
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(16),
           border: Border.all(
             color: cs.onSurface.withValues(alpha: 0.08),
           ),
-          boxShadow: [
-            BoxShadow(
-              color: cs.shadow.withValues(alpha: 0.04),
-              blurRadius: 8,
-              offset: const Offset(0, 2),
-            ),
-          ],
         ),
         child: Row(
           children: [
@@ -126,7 +119,7 @@ class _UserCard extends StatelessWidget {
                 ),
                 if (user.email.isNotEmpty)
                   Text(
-                    user.email.split('@').first,
+                    '${user.email.split('@').first}@…',
                     style: TextStyle(
                       fontSize: 10,
                       color: cs.onSurface.withValues(alpha: 0.45),

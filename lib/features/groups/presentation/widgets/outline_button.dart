@@ -35,23 +35,22 @@ class _CustomOutlineButtonState extends State<CustomOutlineButton> {
         curve: Curves.easeOut,
         child: Container(
           width: double.infinity,
-          height: 54,
+          height: 44,
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: cs.onSurface.withValues(alpha: 0.2)),
-            color: cs.surface,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: cs.onSurface.withValues(alpha: 0.25)),
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(widget.icon, size: 18, color: cs.onSurface),
+              Icon(widget.icon, size: 16, color: cs.onSurface),
               const SizedBox(width: 8),
               Text(
                 widget.label,
                 style: TextStyle(
                   color: cs.onSurface,
                   fontWeight: FontWeight.w600,
-                  fontSize: 15,
+                  fontSize: 14,
                 ),
               ),
             ],
