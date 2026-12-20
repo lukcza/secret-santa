@@ -123,28 +123,37 @@ void main() {
   });
 
   group('DrawPairsLocalEvent', () {
-    test('should draw pairs locally and update matches state when participants >= 3', () async {
-      // arrange
-      final participants = ["user_1", "user_2", "user_3"];
+    test(
+      'should draw pairs locally and update matches state when participants >= 3',
+      () async {
+        // arrange
+        final participants = ["user_1", "user_2", "user_3"];
 
-      // act
-      groupBloc.add(DrawPairsLocalEvent(participantUids: participants));
+        // act
+        groupBloc.add(DrawPairsLocalEvent(participantUids: participants));
 
-      // assert/wait for state change
-      await expectLater(
-        groupBloc.stream,
-        emitsThrough(isA<GroupState>().having((state) => state.matches.length, 'matches count', 3)),
-      );
+        // assert/wait for state change
+        await expectLater(
+          groupBloc.stream,
+          emitsThrough(
+            isA<GroupState>().having(
+              (state) => state.matches.length,
+              'matches count',
+              3,
+            ),
+          ),
+        );
 
-      final matches = groupBloc.state.matches;
-      // Ensure no one draws themselves
-      for (final entry in matches.entries) {
-        expect(entry.key, isNot(equals(entry.value)));
-      }
-      // Ensure all participants are receivers
-      expect(matches.values.toSet().length, 3);
-      expect(matches.values.toSet(), containsAll(participants));
-    });
+        final matches = groupBloc.state.matches;
+        // Ensure no one draws themselves
+        for (final entry in matches.entries) {
+          expect(entry.key, isNot(equals(entry.value)));
+        }
+        // Ensure all participants are receivers
+        expect(matches.values.toSet().length, 3);
+        expect(matches.values.toSet(), containsAll(participants));
+      },
+    );
 
     test('should emit error state when participants < 3', () async {
       // arrange
@@ -156,11 +165,15 @@ void main() {
       // assert
       await expectLater(
         groupBloc.stream,
-        emits(isA<GroupState>().having(
-          (state) => state.status, 'status', GroupStatus.error
-        ).having(
-          (state) => state.errorMessage, 'errorMessage', 'Too few participants (minimum 3)'
-        )),
+        emits(
+          isA<GroupState>()
+              .having((state) => state.status, 'status', GroupStatus.error)
+              .having(
+                (state) => state.errorMessage,
+                'errorMessage',
+                'Too few participants (minimum 3)',
+              ),
+        ),
       );
     });
   });
@@ -197,13 +210,16 @@ void main() {
       // assert
       await expectLater(
         groupBloc.stream,
-        emits(isA<GroupState>().having(
-          (state) => state.status, 'status', GroupStatus.drawn
-        ).having(
-          (state) => state.matches, 'matches', matches
-        ).having(
-          (state) => state.group?.matches, 'group matches', matches
-        )),
+        emits(
+          isA<GroupState>()
+              .having((state) => state.status, 'status', GroupStatus.drawn)
+              .having((state) => state.matches, 'matches', matches)
+              .having(
+                (state) => state.group?.matches,
+                'group matches',
+                matches,
+              ),
+        ),
       );
 
       expect(fakeUpdateGroup.callCalled, true);
@@ -242,11 +258,15 @@ void main() {
       // assert
       await expectLater(
         groupBloc.stream,
-        emits(isA<GroupState>().having(
-          (state) => state.status, 'status', GroupStatus.error
-        ).having(
-          (state) => state.errorMessage, 'errorMessage', 'DB Error'
-        )),
+        emits(
+          isA<GroupState>()
+              .having((state) => state.status, 'status', GroupStatus.error)
+              .having(
+                (state) => state.errorMessage,
+                'errorMessage',
+                'DB Error',
+              ),
+        ),
       );
     });
   });

@@ -15,6 +15,12 @@ class MatchTile extends StatelessWidget {
   final VoidCallback? onTapGiver;
   final VoidCallback? onTapRecipient;
 
+  /// Margines listy (16) + obrys (1) + padding kafelka (16): odległość awatara od krawędzi ekranu.
+  static const double horizontalInset = 33;
+
+  /// Szerokość strzałki między kolumnami (ikona 22 + 2 × 10).
+  static const double arrowWidth = 42;
+
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;

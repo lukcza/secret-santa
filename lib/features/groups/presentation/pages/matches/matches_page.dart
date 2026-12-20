@@ -72,6 +72,9 @@ class _MatchesPageState extends State<MatchesPage> {
     );
   }
 
+  /// W ramce „Givers" jest 13 px bliżej krawędzi niż awatar.
+  static const double _giversHeaderShift = 13;
+
   TextStyle _columnHeaderStyle(BuildContext context) => TextStyle(
     fontSize: 13,
     fontWeight: FontWeight.w500,
@@ -161,13 +164,23 @@ class _MatchesPageState extends State<MatchesPage> {
                     // ── Nagłówki kolumn ──
                     // Ten sam układ kolumn co w MatchTile (obrys 1 + padding 16 + 16 marginesu)
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(33, 48, 33, 16),
+                      padding: const EdgeInsets.fromLTRB(
+                        MatchTile.horizontalInset,
+                        48,
+                        MatchTile.horizontalInset,
+                        16,
+                      ),
                       child: Row(
                         children: [
                           Expanded(
                             // w projekcie „Givers" jest 13 px na lewo od awatara
                             child: Transform.translate(
-                              offset: const Offset(-13, 0),
+                              offset: Offset(
+                                Directionality.of(context) == TextDirection.rtl
+                                    ? _giversHeaderShift
+                                    : -_giversHeaderShift,
+                                0,
+                              ),
                               child: Text(
                                 context.loc.giversColumnHeader,
                                 style: _columnHeaderStyle(context),
@@ -175,7 +188,7 @@ class _MatchesPageState extends State<MatchesPage> {
                             ),
                           ),
                           // szerokość strzałki w MatchTile
-                          const SizedBox(width: 42),
+                          const SizedBox(width: MatchTile.arrowWidth),
                           Expanded(
                             child: Text(
                               context.loc.receiversColumnHeader,

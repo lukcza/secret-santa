@@ -1,3 +1,4 @@
+import 'dart:ui' show Tristate;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -35,6 +36,8 @@ class _FakeGroupBloc extends Bloc<GroupEvent, GroupState> implements GroupBloc {
     });
     on<ConfirmDrawEvent>((e, emit) => events.add(e));
   }
+  void setState(GroupState s) => emit(s);
+
   @override
   dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
 }
@@ -161,7 +164,7 @@ void main() {
     tester,
   ) async {
     await pump(tester);
-    bloc.emit(
+    bloc.setState(
       bloc.state.copyWith(
         status: GroupStatus.drawn,
         group: GroupEntity(
@@ -181,8 +184,46 @@ void main() {
       ),
     );
     await tester.pump();
+    expect(find.text('Confirmed ✓'), findsOneWidget);
+    expect(find.byIcon(Icons.check_circle_rounded), findsOneWidget);
+    final handle = tester.ensureSemantics();
+    await tester.pump();
+    final sem = tester.getSemantics(find.byType(CustomConfirmButton));
+    expect(sem.flagsCollection.isButton, isTrue);
+    expect(sem.flagsCollection.isEnabled, Tristate.isFalse);
+    handle.dispose();
     await tester.tap(find.byType(CustomConfirmButton));
     await tester.pump();
     expect(bloc.events.whereType<ConfirmDrawEvent>(), isEmpty);
+  });
+
+  testWidgets('„Givers" 13 px przed awatarem, e-mail jako login@…', (
+    tester,
+  ) async {
+    await pump(tester);
+    final givers = tester.getTopLeft(find.text('Givers')).dx;
+    final avatar =
+        tester
+            .getTopLeft(
+              find
+                  .descendant(
+                    of: find.byType(MatchTile).first,
+                    matching: find.byType(CircleAvatar),
+                  )
+                  .first,
+            )
+            .dx;
+    expect(givers, closeTo(avatar - 13, 1.5));
+    expect(find.text('kris@…'), findsWidgets);
+  });
+
+  testWidgets('przycisk główny ma semantykę przycisku', (tester) async {
+    await pump(tester);
+    final handle = tester.ensureSemantics();
+    await tester.pump();
+    final sem = tester.getSemantics(find.byType(CustomConfirmButton));
+    expect(sem.flagsCollection.isButton, isTrue);
+    expect(sem.flagsCollection.isEnabled, Tristate.isTrue);
+    handle.dispose();
   });
 }
