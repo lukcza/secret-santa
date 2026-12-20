@@ -27,9 +27,7 @@ class MatchTile extends StatelessWidget {
         decoration: BoxDecoration(
           color: cs.surface,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: cs.onSurface.withValues(alpha: 0.08),
-          ),
+          border: Border.all(color: cs.onSurface.withValues(alpha: 0.08)),
         ),
         child: Row(
           children: [
@@ -76,25 +74,27 @@ class _UserCard extends StatelessWidget {
       backgroundColor: bg,
       backgroundImage:
           user.photoUrl != null ? NetworkImage(user.photoUrl!) : null,
-      child: user.photoUrl != null
-          ? null
-          : Text(
-              user.initials,
-              style: const TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.bold,
-                fontSize: 13,
+      child:
+          user.photoUrl != null
+              ? null
+              : Text(
+                user.initials,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 13,
+                ),
               ),
-            ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final bg = user.avatarBgColorValue != null
-        ? Color(user.avatarBgColorValue!)
-        : cs.primary.withValues(alpha: 0.75);
+    final bg =
+        user.avatarBgColorValue != null
+            ? Color(user.avatarBgColorValue!)
+            : cs.primary.withValues(alpha: 0.75);
 
     return Align(
       alignment: Alignment.centerLeft,
@@ -119,7 +119,9 @@ class _UserCard extends StatelessWidget {
                 ),
                 if (user.email.isNotEmpty)
                   Text(
-                    '${user.email.split('@').first}@…',
+                    user.email.contains('@')
+                        ? '${user.email.split('@').first}@…'
+                        : user.email,
                     style: TextStyle(
                       fontSize: 10,
                       color: cs.onSurface.withValues(alpha: 0.45),

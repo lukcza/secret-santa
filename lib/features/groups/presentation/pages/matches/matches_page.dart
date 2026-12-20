@@ -150,6 +150,7 @@ class _MatchesPageState extends State<MatchesPage> {
                   ),
                 ),
                 leading: IconButton(
+                  tooltip: MaterialLocalizations.of(context).backButtonTooltip,
                   icon: const Icon(Icons.chevron_left_rounded, size: 32),
                   onPressed: () => context.pop(),
                 ),
@@ -158,18 +159,23 @@ class _MatchesPageState extends State<MatchesPage> {
                 child: Column(
                   children: [
                     // ── Nagłówki kolumn ──
+                    // Ten sam układ kolumn co w MatchTile (obrys 1 + padding 16 + 16 marginesu)
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 48, 16, 16),
+                      padding: const EdgeInsets.fromLTRB(33, 48, 33, 16),
                       child: Row(
                         children: [
-                          // szerokość dopasowana do kolumny awatara odbiorcy w MatchTile
-                          SizedBox(
-                            width: 196,
-                            child: Text(
-                              context.loc.giversColumnHeader,
-                              style: _columnHeaderStyle(context),
+                          Expanded(
+                            // w projekcie „Givers" jest 13 px na lewo od awatara
+                            child: Transform.translate(
+                              offset: const Offset(-13, 0),
+                              child: Text(
+                                context.loc.giversColumnHeader,
+                                style: _columnHeaderStyle(context),
+                              ),
                             ),
                           ),
+                          // szerokość strzałki w MatchTile
+                          const SizedBox(width: 42),
                           Expanded(
                             child: Text(
                               context.loc.receiversColumnHeader,

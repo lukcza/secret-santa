@@ -11,6 +11,9 @@ import 'package:secret_santa/features/groups/presentation/bloc/group_bloc.dart';
 import 'package:secret_santa/features/groups/presentation/bloc/group_event.dart';
 import 'package:secret_santa/features/groups/presentation/bloc/group_state.dart';
 import 'package:secret_santa/features/groups/presentation/pages/matches/matches_page.dart';
+import 'package:secret_santa/features/groups/presentation/widgets/confirm_button.dart';
+import 'package:secret_santa/features/groups/presentation/widgets/match_tile.dart';
+import 'package:secret_santa/features/groups/presentation/widgets/outline_button.dart';
 
 const _users = [
   UserEntity(uid: 'a', email: 'kris@x.pl', nickname: 'Kris Kringle'),
@@ -18,8 +21,7 @@ const _users = [
   UserEntity(uid: 'c', email: 'piotr@x.pl', nickname: 'Piotr Kowalski'),
 ];
 
-class _FakeGroupBloc extends Bloc<GroupEvent, GroupState>
-    implements GroupBloc {
+class _FakeGroupBloc extends Bloc<GroupEvent, GroupState> implements GroupBloc {
   final List<GroupEvent> events = [];
   _FakeGroupBloc() : super(const GroupState()) {
     on<DrawPairsLocalEvent>((e, emit) {
@@ -40,7 +42,7 @@ class _FakeGroupBloc extends Bloc<GroupEvent, GroupState>
 void main() {
   late _FakeGroupBloc bloc;
 
-  Future<void> pump(WidgetTester tester) async {
+  Future<void> pump(WidgetTester tester, {double textScale = 1.0}) async {
     bloc = _FakeGroupBloc();
     final group = GroupEntity(
       id: 'g',
@@ -62,6 +64,13 @@ void main() {
           GlobalMaterialLocalizations.delegate,
           GlobalWidgetsLocalizations.delegate,
         ],
+        builder:
+            (c, child) => MediaQuery(
+              data: MediaQuery.of(
+                c,
+              ).copyWith(textScaler: TextScaler.linear(textScale)),
+              child: child!,
+            ),
         home: BlocProvider<GroupBloc>.value(
           value: bloc,
           child: MatchesPage(group: group, participants: _users),
@@ -95,5 +104,85 @@ void main() {
     await tester.tap(find.text('Confirm drawing'));
     await tester.pump();
     expect(bloc.events.whereType<ConfirmDrawEvent>().length, 1);
+  });
+
+  testWidgets('wymiary przycisków zgodne z Figmą (52 i 44)', (tester) async {
+    await pump(tester);
+    expect(tester.getSize(find.byType(CustomConfirmButton)).height, 52);
+    expect(tester.getSize(find.byType(CustomOutlineButton)).height, 44);
+  });
+
+  for (final w in [320.0, 390.0, 800.0]) {
+    testWidgets('nagłówek „Receivers" wyrównany do kolumny odbiorcy ($w px)', (
+      tester,
+    ) async {
+      tester.view.physicalSize = Size(w, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await pump(tester);
+      final header = tester.getTopLeft(find.text('Receivers')).dx;
+      final avatar =
+          tester
+              .getTopLeft(
+                find
+                    .descendant(
+                      of: find.byType(MatchTile).first,
+                      matching: find.byType(CircleAvatar),
+                    )
+                    .last,
+              )
+              .dx;
+      expect(header, closeTo(avatar, 1.5));
+    });
+  }
+
+  testWidgets('duża skala tekstu nie psuje przycisków', (tester) async {
+    tester.view.physicalSize = const Size(320, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await pump(tester, textScale: 2.0);
+    expect(tester.takeException(), isNull);
+    expect(
+      tester.getSize(find.byType(CustomConfirmButton)).height,
+      greaterThanOrEqualTo(52),
+    );
+  });
+
+  testWidgets('po zatwierdzeniu pojawia się nakładka ładowania', (
+    tester,
+  ) async {
+    await pump(tester);
+    await tester.tap(find.text('Confirm drawing'));
+    await tester.pump();
+    expect(find.text('Saving matches...'), findsOneWidget);
+  });
+
+  testWidgets('stan confirmed: przycisk nie wysyła zatwierdzenia', (
+    tester,
+  ) async {
+    await pump(tester);
+    bloc.emit(
+      bloc.state.copyWith(
+        status: GroupStatus.drawn,
+        group: GroupEntity(
+          id: 'g',
+          title: 'T',
+          authorUID: 'a',
+          participants: const {},
+          participantsUIDs: const ['a', 'b', 'c'],
+          budgetLimit: 1,
+          currency: 'PLN',
+          eventDate: DateTime(2026),
+          createdAt: DateTime(2026),
+          inviteCode: 'X',
+          state: GroupStatus.drawn,
+          matches: const {'a': 'b'},
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.tap(find.byType(CustomConfirmButton));
+    await tester.pump();
+    expect(bloc.events.whereType<ConfirmDrawEvent>(), isEmpty);
   });
 }
