@@ -1,4 +1,3 @@
-import 'dart:ui' show Tristate;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -45,7 +44,11 @@ class _FakeGroupBloc extends Bloc<GroupEvent, GroupState> implements GroupBloc {
 void main() {
   late _FakeGroupBloc bloc;
 
-  Future<void> pump(WidgetTester tester, {double textScale = 1.0}) async {
+  Future<void> pump(
+    WidgetTester tester, {
+    double textScale = 1.0,
+    TextDirection direction = TextDirection.ltr,
+  }) async {
     bloc = _FakeGroupBloc();
     final group = GroupEntity(
       id: 'g',
@@ -72,7 +75,7 @@ void main() {
               data: MediaQuery.of(
                 c,
               ).copyWith(textScaler: TextScaler.linear(textScale)),
-              child: child!,
+              child: Directionality(textDirection: direction, child: child!),
             ),
         home: BlocProvider<GroupBloc>.value(
           value: bloc,
@@ -96,10 +99,11 @@ void main() {
 
   testWidgets('"Draw again" nadal uruchamia losowanie', (tester) async {
     await pump(tester);
-    final before = bloc.events.whereType<DrawPairsLocalEvent>().length;
+    // pierwsze losowanie wykonuje initState
+    expect(bloc.events.whereType<DrawPairsLocalEvent>().length, 1);
     await tester.tap(find.text('Draw again'));
     await tester.pump();
-    expect(bloc.events.whereType<DrawPairsLocalEvent>().length, before + 1);
+    expect(bloc.events.whereType<DrawPairsLocalEvent>().length, 2);
   });
 
   testWidgets('"Confirm drawing" wysyła zatwierdzenie', (tester) async {
@@ -109,10 +113,26 @@ void main() {
     expect(bloc.events.whereType<ConfirmDrawEvent>().length, 1);
   });
 
-  testWidgets('wymiary przycisków zgodne z Figmą (52 i 44)', (tester) async {
+  testWidgets('wymiary przycisków zgodne z Figmą (52 i 44, dotyk 48)', (
+    tester,
+  ) async {
     await pump(tester);
     expect(tester.getSize(find.byType(CustomConfirmButton)).height, 52);
-    expect(tester.getSize(find.byType(CustomOutlineButton)).height, 44);
+    // cel dotyku 48 dp, widoczny przycisk 44
+    expect(tester.getSize(find.byType(CustomOutlineButton)).height, 48);
+    expect(
+      tester
+          .getSize(
+            find
+                .descendant(
+                  of: find.byType(CustomOutlineButton),
+                  matching: find.byType(Container),
+                )
+                .first,
+          )
+          .height,
+      44,
+    );
   });
 
   for (final w in [320.0, 390.0, 800.0]) {
@@ -135,7 +155,7 @@ void main() {
                     .last,
               )
               .dx;
-      expect(header, closeTo(avatar, 1.5));
+      expect(header, closeTo(avatar, 0.5));
     });
   }
 
@@ -188,9 +208,15 @@ void main() {
     expect(find.byIcon(Icons.check_circle_rounded), findsOneWidget);
     final handle = tester.ensureSemantics();
     await tester.pump();
-    final sem = tester.getSemantics(find.byType(CustomConfirmButton));
-    expect(sem.flagsCollection.isButton, isTrue);
-    expect(sem.flagsCollection.isEnabled, Tristate.isFalse);
+    expect(
+      tester.getSemantics(find.byType(CustomConfirmButton)),
+      isSemantics(
+        isButton: true,
+        hasEnabledState: true,
+        isEnabled: false,
+        label: 'Confirmed',
+      ),
+    );
     handle.dispose();
     await tester.tap(find.byType(CustomConfirmButton));
     await tester.pump();
@@ -213,17 +239,57 @@ void main() {
                   .first,
             )
             .dx;
-    expect(givers, closeTo(avatar - 13, 1.5));
+    expect(givers, closeTo(avatar - 13, 0.5));
     expect(find.text('kris@…'), findsWidgets);
+  });
+
+  testWidgets('RTL: „Givers" 13 px za awatarem po prawej', (tester) async {
+    await pump(tester, direction: TextDirection.rtl);
+    final givers = tester.getTopRight(find.text('Givers')).dx;
+    final avatar =
+        tester
+            .getTopRight(
+              find
+                  .descendant(
+                    of: find.byType(MatchTile).first,
+                    matching: find.byType(CircleAvatar),
+                  )
+                  .first,
+            )
+            .dx;
+    expect(givers, closeTo(avatar + 13, 0.5));
   });
 
   testWidgets('przycisk główny ma semantykę przycisku', (tester) async {
     await pump(tester);
     final handle = tester.ensureSemantics();
     await tester.pump();
-    final sem = tester.getSemantics(find.byType(CustomConfirmButton));
-    expect(sem.flagsCollection.isButton, isTrue);
-    expect(sem.flagsCollection.isEnabled, Tristate.isTrue);
+    expect(
+      tester.getSemantics(find.byType(CustomConfirmButton)),
+      isSemantics(
+        isButton: true,
+        hasEnabledState: true,
+        isEnabled: true,
+        label: 'Confirm drawing',
+      ),
+    );
+    handle.dispose();
+  });
+
+  testWidgets('podwójne zatwierdzenie daje jedno zdarzenie', (tester) async {
+    await pump(tester);
+    await tester.tap(find.text('Confirm drawing'));
+    await tester.pump();
+    await tester.tap(find.byType(CustomConfirmButton), warnIfMissed: false);
+    await tester.pump();
+    expect(bloc.events.whereType<ConfirmDrawEvent>().length, 1);
+  });
+
+  testWidgets('e-mail ma pełną etykietę semantyczną', (tester) async {
+    await pump(tester);
+    final handle = tester.ensureSemantics();
+    await tester.pump();
+    expect(find.bySemanticsLabel(RegExp('kris@x\\.pl')), findsWidgets);
     handle.dispose();
   });
 }

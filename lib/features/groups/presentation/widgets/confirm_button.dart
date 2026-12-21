@@ -27,11 +27,15 @@ class _CustomConfirmButtonState extends State<CustomConfirmButton> {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final isDisabled = widget.onTap == null;
-    final fg = isDisabled ? cs.onSurface.withValues(alpha: 0.6) : Colors.white;
+    final fg = isDisabled ? cs.onSurface : Colors.white;
     return Semantics(
       button: true,
       enabled: !isDisabled,
-      label: widget.confirmed ? widget.confirmedLabel : widget.unconfirmedLabel,
+      // bez symbolu „✓”, żeby czytnik ekranu go nie odczytywał
+      label:
+          (widget.confirmed ? widget.confirmedLabel : widget.unconfirmedLabel)
+              .replaceAll('✓', '')
+              .trim(),
       excludeSemantics: true,
       onTap: widget.onTap,
       child: GestureDetector(

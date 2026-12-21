@@ -44,6 +44,7 @@ class _MatchesPageState extends State<MatchesPage> {
   }
 
   void _confirm(Map<String, String> matches) {
+    if (_confirming) return;
     setState(() => _confirming = true);
     context.read<GroupBloc>().add(
       ConfirmDrawEvent(group: widget.group, matches: matches),
@@ -71,6 +72,9 @@ class _MatchesPageState extends State<MatchesPage> {
       ),
     );
   }
+
+  /// Odstęp między tytułem a nagłówkami kolumn (wg ramki).
+  static const double _headerTopGap = 48;
 
   /// W ramce „Givers" jest 13 px bliżej krawędzi niż awatar.
   static const double _giversHeaderShift = 13;
@@ -166,7 +170,7 @@ class _MatchesPageState extends State<MatchesPage> {
                     Padding(
                       padding: const EdgeInsets.fromLTRB(
                         MatchTile.horizontalInset,
-                        48,
+                        _headerTopGap,
                         MatchTile.horizontalInset,
                         16,
                       ),
@@ -241,9 +245,9 @@ class _MatchesPageState extends State<MatchesPage> {
                               ? const Center(child: CircularProgressIndicator())
                               : ListView.builder(
                                 padding: const EdgeInsets.fromLTRB(
-                                  16,
+                                  MatchTile.listMargin,
                                   4,
-                                  16,
+                                  MatchTile.listMargin,
                                   8,
                                 ),
                                 itemCount: matches.length,
@@ -279,24 +283,32 @@ class _MatchesPageState extends State<MatchesPage> {
             ),
             // Ekran ładowania podczas zapisywania na serwerze
             if (_confirming)
-              Container(
-                color: Colors.black54,
-                child: Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const CircularProgressIndicator(color: Colors.white),
-                      const SizedBox(height: 16),
-                      Text(
-                        context.loc.savingMatches,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                        ),
+              BlockSemantics(
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    const ModalBarrier(
+                      dismissible: false,
+                      color: Colors.black54,
+                    ),
+                    Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const CircularProgressIndicator(color: Colors.white),
+                          const SizedBox(height: 16),
+                          Text(
+                            context.loc.savingMatches,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
           ],
@@ -354,7 +366,7 @@ class _MatchesActionsState extends State<_MatchesActions>
             icon: Icons.shuffle_rounded,
             onTap: widget.onDraw,
           ),
-          const SizedBox(height: 11),
+          const SizedBox(height: 9),
           CustomConfirmButton(
             shimmerAnim: _shimmerAnim,
             confirmed: widget.confirmed,

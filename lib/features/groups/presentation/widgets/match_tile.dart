@@ -15,8 +15,14 @@ class MatchTile extends StatelessWidget {
   final VoidCallback? onTapGiver;
   final VoidCallback? onTapRecipient;
 
-  /// Margines listy (16) + obrys (1) + padding kafelka (16): odległość awatara od krawędzi ekranu.
-  static const double horizontalInset = 33;
+  /// Margines poziomy listy z kafelkami.
+  static const double listMargin = 16;
+
+  /// Obrys (1) + padding kafelka (16).
+  static const double _tileInset = 1 + 16;
+
+  /// Odległość awatara od krawędzi ekranu.
+  static const double horizontalInset = listMargin + _tileInset;
 
   /// Szerokość strzałki między kolumnami (ikona 22 + 2 × 10).
   static const double arrowWidth = 42;
@@ -103,7 +109,7 @@ class _UserCard extends StatelessWidget {
             : cs.primary.withValues(alpha: 0.75);
 
     return Align(
-      alignment: Alignment.centerLeft,
+      alignment: AlignmentDirectional.centerStart,
       child: Row(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.center,
@@ -124,16 +130,20 @@ class _UserCard extends StatelessWidget {
                   maxLines: 1,
                 ),
                 if (user.email.isNotEmpty)
-                  Text(
-                    user.email.contains('@')
-                        ? '${user.email.split('@').first}@…'
-                        : user.email,
-                    style: TextStyle(
-                      fontSize: 10,
-                      color: cs.onSurface.withValues(alpha: 0.45),
+                  Semantics(
+                    label: user.email,
+                    excludeSemantics: true,
+                    child: Text(
+                      user.email.contains('@')
+                          ? '${user.email.split('@').first}@…'
+                          : user.email,
+                      style: TextStyle(
+                        fontSize: 10,
+                        color: cs.onSurface.withValues(alpha: 0.45),
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                      maxLines: 1,
                     ),
-                    overflow: TextOverflow.ellipsis,
-                    maxLines: 1,
                   ),
               ],
             ),
