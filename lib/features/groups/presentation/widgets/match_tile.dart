@@ -15,6 +15,18 @@ class MatchTile extends StatelessWidget {
   final VoidCallback? onTapGiver;
   final VoidCallback? onTapRecipient;
 
+  /// Margines poziomy listy z kafelkami.
+  static const double listMargin = 16;
+
+  /// Obrys (1) + padding kafelka (16).
+  static const double _tileInset = 1 + 16;
+
+  /// Odległość awatara od krawędzi ekranu.
+  static const double horizontalInset = listMargin + _tileInset;
+
+  /// Szerokość strzałki między kolumnami (ikona 22 + 2 × 10).
+  static const double arrowWidth = 42;
+
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
@@ -23,20 +35,11 @@ class MatchTile extends StatelessWidget {
       width: double.infinity,
       child: Container(
         margin: const EdgeInsets.symmetric(vertical: 5),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         decoration: BoxDecoration(
           color: cs.surface,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(
-            color: cs.onSurface.withValues(alpha: 0.08),
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: cs.shadow.withValues(alpha: 0.04),
-              blurRadius: 8,
-              offset: const Offset(0, 2),
-            ),
-          ],
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: cs.onSurface.withValues(alpha: 0.08)),
         ),
         child: Row(
           children: [
@@ -83,28 +86,30 @@ class _UserCard extends StatelessWidget {
       backgroundColor: bg,
       backgroundImage:
           user.photoUrl != null ? NetworkImage(user.photoUrl!) : null,
-      child: user.photoUrl != null
-          ? null
-          : Text(
-              user.initials,
-              style: const TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.bold,
-                fontSize: 13,
+      child:
+          user.photoUrl != null
+              ? null
+              : Text(
+                user.initials,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 13,
+                ),
               ),
-            ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final bg = user.avatarBgColorValue != null
-        ? Color(user.avatarBgColorValue!)
-        : cs.primary.withValues(alpha: 0.75);
+    final bg =
+        user.avatarBgColorValue != null
+            ? Color(user.avatarBgColorValue!)
+            : cs.primary.withValues(alpha: 0.75);
 
     return Align(
-      alignment: Alignment.centerLeft,
+      alignment: AlignmentDirectional.centerStart,
       child: Row(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.center,
@@ -125,14 +130,20 @@ class _UserCard extends StatelessWidget {
                   maxLines: 1,
                 ),
                 if (user.email.isNotEmpty)
-                  Text(
-                    user.email.split('@').first,
-                    style: TextStyle(
-                      fontSize: 10,
-                      color: cs.onSurface.withValues(alpha: 0.45),
+                  Semantics(
+                    label: user.email,
+                    excludeSemantics: true,
+                    child: Text(
+                      user.email.contains('@')
+                          ? '${user.email.split('@').first}@…'
+                          : user.email,
+                      style: TextStyle(
+                        fontSize: 10,
+                        color: cs.onSurface.withValues(alpha: 0.45),
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                      maxLines: 1,
                     ),
-                    overflow: TextOverflow.ellipsis,
-                    maxLines: 1,
                   ),
               ],
             ),
