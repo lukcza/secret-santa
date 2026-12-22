@@ -70,6 +70,9 @@ dev_dependencies:
 # The following section is specific to Flutter packages.
 flutter:
   generate: true
+  # SwiftPM nie buduje się ze ścieżki ze spacją (np. ~/Library/Application Support).
+  config:
+    enable-swift-package-manager: false
   # The following line ensures that the Material Icons font is
   # included with your application, so that you can use the icons in
   # the material Icons class.
