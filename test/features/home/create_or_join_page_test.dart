@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:secret_santa/core/theme/app_theme.dart';
 import 'package:secret_santa/features/home/presentation/pages/create_or_join_page.dart';
 
 Widget _app(ThemeData theme) {
@@ -27,7 +28,7 @@ Widget _app(ThemeData theme) {
 }
 
 void main() {
-  for (final theme in [ThemeData.light(), ThemeData.dark()]) {
+  for (final theme in [AppTheme.lightThemeMode, AppTheme.darkThemeMode]) {
     final name = theme.brightness.name;
 
     testWidgets(
@@ -54,11 +55,6 @@ void main() {
           matching: find.byType(IconButton),
         );
         expect(left, findsOneWidget);
-
-        final button = tester.widget<IconButton>(close);
-        final shape = button.style?.shape?.resolve({}) as CircleBorder?;
-        expect(shape, isNotNull);
-        expect(shape!.side.color, theme.colorScheme.outline);
 
         final icon = tester.widget<Icon>(find.byIcon(Icons.close));
         expect(icon.color, theme.colorScheme.onSurface);

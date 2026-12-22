@@ -19,11 +19,6 @@ class CreateOrJoinPage extends StatelessWidget {
               Icons.close,
               color: Theme.of(context).colorScheme.onSurface,
             ),
-            style: IconButton.styleFrom(
-              shape: CircleBorder(
-                side: BorderSide(color: Theme.of(context).colorScheme.outline),
-              ),
-            ),
             splashRadius: 24,
             splashColor: Colors.blueGrey.withValues(alpha: 0.2),
           ),
