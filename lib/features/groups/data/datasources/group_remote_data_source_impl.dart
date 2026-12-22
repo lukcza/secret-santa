@@ -20,11 +20,10 @@ class GroupRemoteDataSourceImpl implements GroupRemoteDataSource {
 
   @override
   Future<List<GroupModel>> getUserGroups(String userId) async {
-    final querySnapshot =
-        await _firestore
-            .collection('groups')
-            .where('participantsUIDs', arrayContains: userId)
-            .get();
+    final querySnapshot = await _firestore
+        .collection('groups')
+        .where('participantsUIDs', arrayContains: userId)
+        .get();
 
     final list = querySnapshot.docs
         .map((doc) => GroupModel.fromSnapshot(doc))
@@ -35,18 +34,25 @@ class GroupRemoteDataSourceImpl implements GroupRemoteDataSource {
 
   @override
   Future<void> joinGroup(String groupCode, String userId) async {
-    final query =
-        await _firestore
-            .collection('groups')
-            .where('inviteCode', isEqualTo: groupCode)
-            .limit(1)
-            .get();
+    final query = await _firestore
+        .collection('groups')
+        .where(
+          'inviteCode',
+          isEqualTo: GroupModel.normalizeInviteCode(groupCode),
+        )
+        .limit(1)
+        .get();
 
     if (query.docs.isEmpty) {
       throw Exception('Group with provided code not found');
     }
 
     final groupDoc = query.docs.first;
+    final existing = List<String>.from(
+      groupDoc.data()['participantsUIDs'] ?? const [],
+    );
+    // Powtórne dołączenie: nic nie zapisujemy (bez duplikatu i bez nadpisania statusu).
+    if (existing.contains(userId)) return;
 
     await groupDoc.reference.update({
       'participantsUIDs': FieldValue.arrayUnion([userId]),
@@ -56,12 +62,11 @@ class GroupRemoteDataSourceImpl implements GroupRemoteDataSource {
 
   @override
   Future<void> leaveGroup(String groupCode, String userId) async {
-    final query =
-        await _firestore
-            .collection('groups')
-            .where('inviteCode', isEqualTo: groupCode)
-            .limit(1)
-            .get();
+    final query = await _firestore
+        .collection('groups')
+        .where('inviteCode', isEqualTo: groupCode)
+        .limit(1)
+        .get();
 
     if (query.docs.isEmpty) {
       throw Exception('Group not found');
@@ -102,12 +107,15 @@ class GroupRemoteDataSourceImpl implements GroupRemoteDataSource {
   Future<GroupModel> getGroupByInviteCode(String groupCode) async {
     final query = await _firestore
         .collection('groups')
-        .where('inviteCode', isEqualTo: groupCode)
+        .where(
+          'inviteCode',
+          isEqualTo: GroupModel.normalizeInviteCode(groupCode),
+        )
         .limit(1)
         .get();
 
     if (query.docs.isEmpty) {
-      throw Exception('Group not found');
+      throw Exception('Group with provided code not found');
     }
 
     return GroupModel.fromSnapshot(query.docs.first);
@@ -119,27 +127,24 @@ class GroupRemoteDataSourceImpl implements GroupRemoteDataSource {
         .collection('groups')
         .where('participantsUIDs', arrayContains: userId)
         .snapshots()
-        .map(
-          (snapshot) {
-            final list = snapshot.docs
-                .map((doc) => GroupModel.fromSnapshot(doc))
-                .toList();
-            list.sort((a, b) => b.createdAt.compareTo(a.createdAt));
-            return list;
-          },
-        );
+        .map((snapshot) {
+          final list = snapshot.docs
+              .map((doc) => GroupModel.fromSnapshot(doc))
+              .toList();
+          list.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+          return list;
+        });
   }
 
   CollectionReference<Map<String, dynamic>> _wishlistCol(
     String uid,
     String groupId,
-  ) =>
-      _firestore
-          .collection('users')
-          .doc(uid)
-          .collection('wishlists')
-          .doc(groupId)
-          .collection('items');
+  ) => _firestore
+      .collection('users')
+      .doc(uid)
+      .collection('wishlists')
+      .doc(groupId)
+      .collection('items');
 
   @override
   Future<List<WishlistItemModel>> getGroupWishlist(

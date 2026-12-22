@@ -1,0 +1,37 @@
+rules_version = '2';
+// UWAGA: ten plik zawiera TYLKO fragment /groups/{groupId} (baza = założone reguły
+// "odczyt dla zalogowanych, zapis tylko autor" + samodzielne dołączenie).
+// Aktywnych reguł produkcyjnych (m.in. /users) nie udało się odczytać przez Firebase CLI
+// (brak logowania), więc przed wdrożeniem scal ten blok z aktywnymi regułami; /users zostaje bez zmian.
+// OGRANICZENIE: inviteCode jest czytelny dla każdego zalogowanego (read: signedIn), więc reguła
+// NIE dowodzi posiadania kodu - kod to tylko wygoda wyszukiwania, nie bariera prywatności.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    match /groups/{groupId} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.authorUID == request.auth.uid;
+
+      // Samodzielne dołączenie: tylko dopisanie siebie (participantsUIDs + participants[uid]='confirmed'),
+      // tylko w stanie 'draft', bez zmiany innych pól.
+      function isSelfJoin() {
+        let uid = request.auth.uid;
+        let before = resource.data;
+        let after = request.resource.data;
+        return after.diff(before).affectedKeys().hasOnly(['participantsUIDs', 'participants'])
+          && before.state == 'draft'
+          && !(uid in before.participantsUIDs)
+          && after.participantsUIDs == before.participantsUIDs.concat([uid])
+          && after.participants.diff(before.participants).affectedKeys().hasOnly([uid])
+          && after.participants[uid] == 'confirmed';
+      }
+
+      allow update: if signedIn() && (resource.data.authorUID == request.auth.uid || isSelfJoin());
+      allow delete: if signedIn() && resource.data.authorUID == request.auth.uid;
+    }
+  }
+}

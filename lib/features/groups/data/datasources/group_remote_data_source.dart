@@ -14,7 +14,16 @@ abstract class GroupRemoteDataSource {
 
   // Wishlist per group (subcollection: users/{uid}/wishlists/{groupId}/items/{itemId})
   Future<List<WishlistItemModel>> getGroupWishlist(String uid, String groupId);
-  Future<void> addWishlistItem(String uid, String groupId, WishlistItemModel item);
+  Future<void> addWishlistItem(
+    String uid,
+    String groupId,
+    WishlistItemModel item,
+  );
   Future<void> removeWishlistItem(String uid, String groupId, String itemId);
-  Future<void> updateWishlistItemImage(String uid, String groupId, String itemId, String imageUrl);
+  Future<void> updateWishlistItemImage(
+    String uid,
+    String groupId,
+    String itemId,
+    String imageUrl,
+  );
 }

@@ -59,18 +59,14 @@ class GroupModel extends GroupEntity {
       inviteCode: data['inviteCode'] ?? '',
 
       state: _stringToState(data['state']),
-      excludedPairs:
-          data['excludedPairs'] == null
-              ? const {}
-              : Map<String, List<String>>.from(
-                data['excludedPairs'] as Map<String, dynamic>,
-              ),
-      matches:
-          data['matches'] == null
-              ? const {}
-              : Map<String, String>.from(
-                data['matches'] as Map<String, dynamic>,
-              ),
+      excludedPairs: data['excludedPairs'] == null
+          ? const {}
+          : Map<String, List<String>>.from(
+              data['excludedPairs'] as Map<String, dynamic>,
+            ),
+      matches: data['matches'] == null
+          ? const {}
+          : Map<String, String>.from(data['matches'] as Map<String, dynamic>),
     );
   }
 
@@ -108,15 +104,19 @@ class GroupModel extends GroupEntity {
     );
   }
 
+  /// Usuwa wszystkie białe znaki (także w środku) i ujednolica wielkość liter,
+  /// by wklejony kod ze spacjami był rozpoznany.
+  static String normalizeInviteCode(String raw) =>
+      raw.replaceAll(RegExp(r'\s+'), '').toUpperCase();
+
   static String generateGroupCode() {
     const length = 6;
     const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
     final rand = DateTime.now().millisecondsSinceEpoch;
-    final code =
-        List.generate(length, (index) {
-          final charIndex = (rand + index) % chars.length;
-          return chars[charIndex];
-        }).join();
+    final code = List.generate(length, (index) {
+      final charIndex = (rand + index) % chars.length;
+      return chars[charIndex];
+    }).join();
     return code;
   }
 

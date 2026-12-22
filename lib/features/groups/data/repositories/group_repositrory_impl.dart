@@ -72,7 +72,7 @@ class GroupRepositoryImpl implements GroupRepository {
       await _remoteDataSource.joinGroup(groupCode, userId);
       return Right(null);
     } catch (e) {
-      return Left(ServerFailure(e.toString()));
+      return Left(ServerFailure(e.toString().replaceFirst('Exception: ', '')));
     }
   }
 
@@ -109,10 +109,10 @@ class GroupRepositoryImpl implements GroupRepository {
       if (userId == null) {
         return Left(ServerFailure('User not authenticated'));
       }
-      final group = await _remoteDataSource.getGroupById(groupCode);
+      final group = await _remoteDataSource.getGroupByInviteCode(groupCode);
       return Right(group);
     } catch (e) {
-      return Left(ServerFailure(e.toString()));
+      return Left(ServerFailure(e.toString().replaceFirst('Exception: ', '')));
     }
   }
 

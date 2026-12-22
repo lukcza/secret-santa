@@ -73,8 +73,9 @@ class GroupBloc extends Bloc<GroupEvent, GroupState> {
       );
     });
     on<RemoveWishlistItemEvent>((event, emit) async {
-      final optimistic =
-          state.myGroupWishlist.where((i) => i.id != event.itemId).toList();
+      final optimistic = state.myGroupWishlist
+          .where((i) => i.id != event.itemId)
+          .toList();
       emit(state.copyWith(myGroupWishlist: optimistic));
       final result = await removeWishlistItem(
         uid: event.uid,
@@ -256,9 +257,7 @@ class GroupBloc extends Bloc<GroupEvent, GroupState> {
           );
         },
         (group) {
-          emit(
-            state.copyWith(joinStatus: JoinGroupStatus.success, group: group),
-          );
+          emit(state.copyWith(joinStatus: JoinGroupStatus.found, group: group));
         },
       );
     });
@@ -277,20 +276,24 @@ class GroupBloc extends Bloc<GroupEvent, GroupState> {
     on<JoinGroupByInviteCodeEvent>((event, emit) async {
       final result = await joinGroup(event.groupCode);
       result.fold(
-        (failure) => emit(state.copyWith(
-          joinStatus: JoinGroupStatus.error,
-          errorMessage: failure.message,
-        )),
+        (failure) => emit(
+          state.copyWith(
+            joinStatus: JoinGroupStatus.error,
+            errorMessage: failure.message,
+          ),
+        ),
         (_) async {
           // po dołączeniu pobierz grupę by móc nawigować
           final groupResult = await getGroupByInviteCode(event.groupCode);
-      groupResult.fold(
-        (_) => emit(state.copyWith(joinStatus: JoinGroupStatus.success)),
-        (group) => emit(state.copyWith(joinStatus: JoinGroupStatus.success, group: group)),
+          groupResult.fold(
+            (_) => emit(state.copyWith(joinStatus: JoinGroupStatus.success)),
+            (group) => emit(
+              state.copyWith(joinStatus: JoinGroupStatus.success, group: group),
+            ),
+          );
+        },
       );
-    },
-  );
-});
+    });
   }
 }
 
