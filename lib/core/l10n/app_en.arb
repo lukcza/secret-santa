@@ -161,6 +161,8 @@
     "declined": "Declined",
     "startDrawing": "Start Drawing",
     "inviteCodeLabel": "Invite Code",
+    "generateInviteCode": "Generate invite code",
+    "refreshInviteCode": "Issue a new code (the old one stops working)",
     "manage": "Manage",
     "noParticipants": "No participants",
     "addParticipantsToStart": "Add participants to start drawing",

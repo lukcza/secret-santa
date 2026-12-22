@@ -4,9 +4,12 @@ import 'package:secret_santa/core/extensions/context_extension.dart';
 import 'package:secret_santa/core/theme/app_theme.dart';
 
 class InviteCard extends StatefulWidget {
-  const InviteCard({super.key, required this.inviteCode});
+  const InviteCard({super.key, required this.inviteCode, this.onGenerate});
 
   final String inviteCode;
+
+  /// Tylko dla organizatora: wydanie (stara grupa bez kodu) lub rotacja kodu.
+  final VoidCallback? onGenerate;
 
   @override
   State<InviteCard> createState() => _InviteCardState();
@@ -22,15 +25,29 @@ class _InviteCardState extends State<InviteCard> {
     await Future.delayed(const Duration(seconds: 2));
     if (mounted) setState(() => _codeCopied = false);
   }
+
   Future<void> _copyLink() async {
     await Clipboard.setData(ClipboardData(text: _link));
     setState(() => _linkCopied = true);
     await Future.delayed(const Duration(seconds: 2));
     if (mounted) setState(() => _linkCopied = false);
   }
+
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    if (widget.inviteCode.isEmpty) {
+      // Stara grupa bez kodu w sekrecie: organizator może go wydać, reszta nic nie widzi.
+      if (widget.onGenerate == null) return const SizedBox.shrink();
+      return SizedBox(
+        width: double.infinity,
+        child: OutlinedButton.icon(
+          onPressed: widget.onGenerate,
+          icon: const Icon(Icons.tag_rounded, size: 18),
+          label: Text(context.loc.generateInviteCode),
+        ),
+      );
+    }
     return Container(
       decoration: BoxDecoration(
         gradient: LinearGradient(
@@ -42,9 +59,7 @@ class _InviteCardState extends State<InviteCard> {
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: AppTheme.primary.withValues(alpha: 0.22),
-        ),
+        border: Border.all(color: AppTheme.primary.withValues(alpha: 0.22)),
       ),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       child: Column(
@@ -79,35 +94,46 @@ class _InviteCardState extends State<InviteCard> {
                       ),
                     ),
                     const SizedBox(height: 2),
-                    Row(
-                      children: widget.inviteCode.split('').map((char) {
-                        return Container(
-                          margin: const EdgeInsets.only(right: 4),
-                          width: 22,
-                          height: 28,
-                          decoration: BoxDecoration(
-                            color: colorScheme.surface,
-                            borderRadius: BorderRadius.circular(6),
-                            border: Border.all(
-                              color: AppTheme.primary.withValues(alpha: 0.3),
-                            ),
-                          ),
-                          alignment: Alignment.center,
-                          child: Text(
-                            char,
-                            style: TextStyle(
-                              color: colorScheme.primary,
-                              fontSize: 14,
-                              fontWeight: FontWeight.w900,
-                            ),
-                          ),
-                        );
-                      }).toList(),
+                    Wrap(
+                      spacing: 2,
+                      runSpacing: 4,
+                      children:
+                          widget.inviteCode.split('').map((char) {
+                            return Container(
+                              width: 19,
+                              height: 28,
+                              decoration: BoxDecoration(
+                                color: colorScheme.surface,
+                                borderRadius: BorderRadius.circular(6),
+                                border: Border.all(
+                                  color: AppTheme.primary.withValues(
+                                    alpha: 0.3,
+                                  ),
+                                ),
+                              ),
+                              alignment: Alignment.center,
+                              child: Text(
+                                char,
+                                style: TextStyle(
+                                  color: colorScheme.primary,
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w900,
+                                ),
+                              ),
+                            );
+                          }).toList(),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(width: 8),
+              if (widget.onGenerate != null)
+                IconButton(
+                  tooltip: context.loc.refreshInviteCode,
+                  onPressed: widget.onGenerate,
+                  icon: const Icon(Icons.refresh_rounded, size: 18),
+                  visualDensity: VisualDensity.compact,
+                ),
+              const SizedBox(width: 4),
               _CopyButton(
                 label: _codeCopied ? '✓' : context.loc.copy.toUpperCase(),
                 copied: _codeCopied,
@@ -117,10 +143,7 @@ class _InviteCardState extends State<InviteCard> {
             ],
           ),
           const SizedBox(height: 12),
-          Divider(
-            height: 1,
-            color: AppTheme.primary.withValues(alpha: 0.12),
-          ),
+          Divider(height: 1, color: AppTheme.primary.withValues(alpha: 0.12)),
           const SizedBox(height: 12),
           Row(
             children: [
@@ -186,10 +209,16 @@ class _CopyButton extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
           decoration: BoxDecoration(
-            color: copied ? AppTheme.forest.withValues(alpha: 0.15) : color.withValues(alpha: 0.1),
+            color:
+                copied
+                    ? AppTheme.forest.withValues(alpha: 0.15)
+                    : color.withValues(alpha: 0.1),
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
-              color: copied ? AppTheme.forest.withValues(alpha: 0.4) : color.withValues(alpha: 0.3),
+              color:
+                  copied
+                      ? AppTheme.forest.withValues(alpha: 0.4)
+                      : color.withValues(alpha: 0.3),
             ),
           ),
           child: Text(

@@ -8,65 +8,114 @@ class GroupRemoteDataSourceImpl implements GroupRemoteDataSource {
 
   GroupRemoteDataSourceImpl(this._firestore);
 
+  Map<String, dynamic> _inviteDoc(GroupModel group, String groupId) => {
+    'groupId': groupId,
+    'authorUID': group.authorUID,
+    'groupTitle': group.title,
+    'description': group.description,
+    'budgetLimit': group.budgetLimit,
+    'currency': group.currency,
+    'eventDate': Timestamp.fromDate(group.eventDate),
+    'createdAt': Timestamp.fromDate(DateTime.now()),
+  };
+
+  static bool _isCollision(FirebaseException e) =>
+      e.code == 'permission-denied';
+
+  /// Tworzy grupę, zaproszenie i sekret autora JEDNYM atomowym batchem
+  /// (id grupy wygenerowane z góry). Kolizja kodu = odmowa reguł (dokument
+  /// zaproszenia już istnieje) - nic nie zostało zapisane, więc ponawiamy cały
+  /// batch z nowym kodem i tym samym id grupy. Inny błąd: nic nie zostaje zapisane.
   @override
   Future<GroupModel> createGroup(GroupModel group) async {
-    final docRef = await _firestore
-        .collection('groups')
-        .add(group.toDocument());
-    final groupWithId = group.copyWith(id: docRef.id);
-    await docRef.update(groupWithId.toDocument());
-    return groupWithId;
+    final groupRef = _firestore.collection('groups').doc();
+    var code = GroupModel.normalizeInviteCode(group.inviteCode);
+    for (var attempt = 0; attempt < 5; attempt++) {
+      if (code.isEmpty) code = GroupModel.generateGroupCode();
+      final created = group.copyWith(id: groupRef.id, inviteCode: code);
+      final batch = _firestore.batch();
+      batch.set(groupRef, created.toDocument());
+      batch.set(
+        _firestore.collection('invites').doc(code),
+        _inviteDoc(group, groupRef.id),
+      );
+      batch.set(groupRef.collection('secrets').doc('invite'), {'code': code});
+      try {
+        await batch.commit();
+        return created;
+      } on FirebaseException catch (e) {
+        if (!_isCollision(e)) rethrow;
+        code = ''; // kolizja kodu - nowy kod, ta sama grupa
+      }
+    }
+    throw Exception('Could not issue an invite code');
   }
 
   @override
   Future<List<GroupModel>> getUserGroups(String userId) async {
-    final querySnapshot = await _firestore
-        .collection('groups')
-        .where('participantsUIDs', arrayContains: userId)
-        .get();
+    final querySnapshot =
+        await _firestore
+            .collection('groups')
+            .where('participantsUIDs', arrayContains: userId)
+            .get();
 
-    final list = querySnapshot.docs
-        .map((doc) => GroupModel.fromSnapshot(doc))
-        .toList();
+    final list =
+        querySnapshot.docs.map((doc) => GroupModel.fromSnapshot(doc)).toList();
     list.sort((a, b) => b.createdAt.compareTo(a.createdAt));
     return list;
   }
 
-  @override
-  Future<void> joinGroup(String groupCode, String userId) async {
-    final query = await _firestore
-        .collection('groups')
-        .where(
-          'inviteCode',
-          isEqualTo: GroupModel.normalizeInviteCode(groupCode),
-        )
-        .limit(1)
-        .get();
-
-    if (query.docs.isEmpty) {
+  Future<Map<String, dynamic>> _getInvite(String groupCode) async {
+    final code = GroupModel.normalizeInviteCode(groupCode);
+    if (code.isEmpty) {
       throw Exception('Group with provided code not found');
     }
+    final invite = await _firestore.collection('invites').doc(code).get();
+    if (!invite.exists) {
+      throw Exception('Group with provided code not found');
+    }
+    return {...invite.data()!, 'code': code};
+  }
 
-    final groupDoc = query.docs.first;
-    final existing = List<String>.from(
-      groupDoc.data()['participantsUIDs'] ?? const [],
+  @override
+  Future<void> joinGroup(String groupCode, String userId) async {
+    final invite = await _getInvite(groupCode);
+    final groupId = invite['groupId'] as String;
+    final groupRef = _firestore.collection('groups').doc(groupId);
+    final groupDoc = await groupRef.get();
+    if (!groupDoc.exists) {
+      throw Exception('Group with provided code not found');
+    }
+    final data = groupDoc.data()!;
+    final uids = List<String>.from(data['participantsUIDs'] ?? const []);
+    final statuses = Map<String, dynamic>.from(
+      data['participants'] ?? const {},
     );
-    // Powtórne dołączenie: nic nie zapisujemy (bez duplikatu i bez nadpisania statusu).
-    if (existing.contains(userId)) return;
+    // Powtórne dołączenie: nic nie zapisujemy (bez duplikatu).
+    if (uids.contains(userId) && statuses[userId] == 'confirmed') return;
 
-    await groupDoc.reference.update({
-      'participantsUIDs': FieldValue.arrayUnion([userId]),
+    final batch = _firestore.batch();
+    // Dowód zaproszenia i członkostwo w jednym atomowym batchu (reguły sprawdzają getAfter).
+    batch.set(groupRef.collection('joins').doc(userId), {
+      'code': invite['code'],
+      'uid': userId,
+    });
+    batch.update(groupRef, {
+      if (!uids.contains(userId))
+        'participantsUIDs': FieldValue.arrayUnion([userId]),
       'participants.$userId': 'confirmed',
     });
+    await batch.commit();
   }
 
   @override
   Future<void> leaveGroup(String groupCode, String userId) async {
-    final query = await _firestore
-        .collection('groups')
-        .where('inviteCode', isEqualTo: groupCode)
-        .limit(1)
-        .get();
+    final query =
+        await _firestore
+            .collection('groups')
+            .where('inviteCode', isEqualTo: groupCode)
+            .limit(1)
+            .get();
 
     if (query.docs.isEmpty) {
       throw Exception('Group not found');
@@ -85,12 +134,36 @@ class GroupRemoteDataSourceImpl implements GroupRemoteDataSource {
     await groupRef.update(group.toDocument());
   }
 
+  /// Rotacja kodu w jednej transakcji: nowe zaproszenie + nadpisany sekret +
+  /// usunięcie starego zaproszenia + usunięcie legacy pola inviteCode.
+  /// Transakcja czyta sekret, więc wyścig dwóch rotacji jest serializowany
+  /// (druga widzi nowy sekret i usuwa jego zaproszenie) - zostaje jeden aktywny kod.
   @override
   Future<void> generateGroupCode(String groupId) async {
     final groupRef = _firestore.collection('groups').doc(groupId);
-    final newCode =
-        GroupModel.generateGroupCode(); // Generate a 6-character code
-    await groupRef.update({'inviteCode': newCode});
+    final secretRef = groupRef.collection('secrets').doc('invite');
+    for (var attempt = 0; attempt < 5; attempt++) {
+      final code = GroupModel.generateGroupCode();
+      final newInvite = _firestore.collection('invites').doc(code);
+      try {
+        await _firestore.runTransaction((tx) async {
+          final groupSnap = await tx.get(groupRef);
+          if (!groupSnap.exists) throw Exception('Group not found');
+          final group = GroupModel.fromSnapshot(groupSnap);
+          final oldCode = (await tx.get(secretRef)).data()?['code'] as String?;
+          tx.set(newInvite, _inviteDoc(group, groupId));
+          tx.set(secretRef, {'code': code});
+          if (oldCode != null && oldCode.isNotEmpty) {
+            tx.delete(_firestore.collection('invites').doc(oldCode));
+          }
+          tx.update(groupRef, {'inviteCode': FieldValue.delete()});
+        });
+        return;
+      } on FirebaseException catch (e) {
+        if (!_isCollision(e)) rethrow;
+      }
+    }
+    throw Exception('Could not issue an invite code');
   }
 
   @override
@@ -100,25 +173,26 @@ class GroupRemoteDataSourceImpl implements GroupRemoteDataSource {
     if (!groupDoc.exists) {
       throw Exception('Group not found');
     }
-    return GroupModel.fromSnapshot(groupDoc);
+    final group = GroupModel.fromSnapshot(groupDoc);
+    // Kod widzi tylko autor (reguły); dla pozostałych odczyt jest odrzucany.
+    try {
+      final secret = await groupRef.collection('secrets').doc('invite').get();
+      final code = secret.data()?['code'] as String?;
+      if (code != null) return group.copyWith(inviteCode: code);
+    } on FirebaseException catch (_) {}
+    return group.copyWith(inviteCode: '');
   }
 
   @override
   Future<GroupModel> getGroupByInviteCode(String groupCode) async {
-    final query = await _firestore
-        .collection('groups')
-        .where(
-          'inviteCode',
-          isEqualTo: GroupModel.normalizeInviteCode(groupCode),
-        )
-        .limit(1)
-        .get();
-
-    if (query.docs.isEmpty) {
+    final invite = await _getInvite(groupCode);
+    final groupDoc =
+        await _firestore.collection('groups').doc(invite['groupId']).get();
+    if (!groupDoc.exists) {
       throw Exception('Group with provided code not found');
     }
-
-    return GroupModel.fromSnapshot(query.docs.first);
+    // Podgląd bez kodu: inviteCode celowo puste.
+    return GroupModel.fromSnapshot(groupDoc).copyWith(inviteCode: '');
   }
 
   @override
@@ -128,9 +202,8 @@ class GroupRemoteDataSourceImpl implements GroupRemoteDataSource {
         .where('participantsUIDs', arrayContains: userId)
         .snapshots()
         .map((snapshot) {
-          final list = snapshot.docs
-              .map((doc) => GroupModel.fromSnapshot(doc))
-              .toList();
+          final list =
+              snapshot.docs.map((doc) => GroupModel.fromSnapshot(doc)).toList();
           list.sort((a, b) => b.createdAt.compareTo(a.createdAt));
           return list;
         });

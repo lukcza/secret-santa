@@ -82,7 +82,7 @@ Future<void> init() async {
   //Home Bloc
   sl.registerLazySingleton(() => HomeBloc(getUserGroupsStream: sl()));
   //Groups Bloc
-  sl.registerLazySingleton(
+  sl.registerFactory(
     () => GroupBloc(
       createGroup: sl(),
       joinGroup: sl(),

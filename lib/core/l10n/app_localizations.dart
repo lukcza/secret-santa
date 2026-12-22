@@ -1060,6 +1060,18 @@ abstract class AppLocalizations {
   /// **'Invite Code'**
   String get inviteCodeLabel;
 
+  /// No description provided for @generateInviteCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Generate invite code'**
+  String get generateInviteCode;
+
+  /// No description provided for @refreshInviteCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Issue a new code (the old one stops working)'**
+  String get refreshInviteCode;
+
   /// No description provided for @manage.
   ///
   /// In en, this message translates to:

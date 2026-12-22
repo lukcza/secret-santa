@@ -11,6 +11,11 @@ import 'package:secret_santa/features/groups/domain/entities/group_entity.dart';
 import 'package:secret_santa/features/wishlist/data/models/wishlist_item_model.dart';
 import 'package:secret_santa/features/wishlist/domain/entities/wishlist_item_entity.dart';
 
+String _firebaseMessage(FirebaseException e) =>
+    e.code == 'permission-denied'
+        ? 'This group is no longer accepting participants'
+        : (e.message ?? e.code);
+
 class GroupRepositoryImpl implements GroupRepository {
   final GroupRemoteDataSource _remoteDataSource;
   final FirebaseAuth _firebaseAuth;
@@ -71,6 +76,8 @@ class GroupRepositoryImpl implements GroupRepository {
       }
       await _remoteDataSource.joinGroup(groupCode, userId);
       return Right(null);
+    } on FirebaseException catch (e) {
+      return Left(ServerFailure(_firebaseMessage(e)));
     } catch (e) {
       return Left(ServerFailure(e.toString().replaceFirst('Exception: ', '')));
     }

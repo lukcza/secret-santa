@@ -85,6 +85,15 @@ class JoinGroupByInviteCodeEvent extends GroupEvent {
   List<Object?> get props => [groupCode];
 }
 
+class GenerateGroupCodeEvent extends GroupEvent {
+  final String groupId;
+
+  const GenerateGroupCodeEvent({required this.groupId});
+
+  @override
+  List<Object?> get props => [groupId];
+}
+
 class LeaveGroupEvent extends GroupEvent {
   final String groupId;
 

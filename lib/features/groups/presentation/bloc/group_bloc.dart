@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:secret_santa/core/enums/group_status.dart';
+import 'package:secret_santa/features/groups/data/models/group_model.dart';
 import 'package:secret_santa/features/groups/domain/usecases/get_group_by_id.dart';
 import 'package:secret_santa/features/groups/domain/usecases/get_group_by_invite_code.dart';
 
@@ -73,9 +74,8 @@ class GroupBloc extends Bloc<GroupEvent, GroupState> {
       );
     });
     on<RemoveWishlistItemEvent>((event, emit) async {
-      final optimistic = state.myGroupWishlist
-          .where((i) => i.id != event.itemId)
-          .toList();
+      final optimistic =
+          state.myGroupWishlist.where((i) => i.id != event.itemId).toList();
       emit(state.copyWith(myGroupWishlist: optimistic));
       final result = await removeWishlistItem(
         uid: event.uid,
@@ -107,7 +107,14 @@ class GroupBloc extends Bloc<GroupEvent, GroupState> {
           );
         },
         (createdGroup) {
-          emit(state.copyWith(status: GroupStatus.drawn, group: createdGroup));
+          // Kod zaproszenia jest jednorazowy dla jednego tworzenia grupy.
+          emit(
+            state.copyWith(
+              status: GroupStatus.drawn,
+              group: createdGroup,
+              clearInviteCode: true,
+            ),
+          );
         },
       );
     });
@@ -128,15 +135,7 @@ class GroupBloc extends Bloc<GroupEvent, GroupState> {
       );
     });
     on<GenerateInviteCodeEvent>((event, emit) {
-      const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
-      final random = math.Random();
-      final code = String.fromCharCodes(
-        Iterable.generate(
-          6,
-          (_) => chars.codeUnitAt(random.nextInt(chars.length)),
-        ),
-      );
-      emit(state.copyWith(inviteCode: code));
+      emit(state.copyWith(inviteCode: GroupModel.generateGroupCode()));
     });
     on<GetGroupParticipantsEvent>((event, emit) async {
       final result = await getGroupsParticipants(event.groupId);
@@ -261,6 +260,20 @@ class GroupBloc extends Bloc<GroupEvent, GroupState> {
         },
       );
     });
+    on<GenerateGroupCodeEvent>((event, emit) async {
+      final result = await generateGroupCode(event.groupId);
+      await result.fold<Future<void>>(
+        (failure) async => emit(state.copyWith(errorMessage: failure.message)),
+        (_) async {
+          // po sukcesie pobierz grupę z nowym kodem (widzi go tylko autor)
+          final groupResult = await getGroupById(event.groupId);
+          groupResult.fold(
+            (failure) => emit(state.copyWith(errorMessage: failure.message)),
+            (group) => emit(state.copyWith(group: group)),
+          );
+        },
+      );
+    });
     on<GetGroupEvent>((event, emit) async {
       final result = await getGroupById(event.groupId);
       result.fold(
@@ -275,15 +288,15 @@ class GroupBloc extends Bloc<GroupEvent, GroupState> {
     });
     on<JoinGroupByInviteCodeEvent>((event, emit) async {
       final result = await joinGroup(event.groupCode);
-      result.fold(
-        (failure) => emit(
+      await result.fold<Future<void>>(
+        (failure) async => emit(
           state.copyWith(
             joinStatus: JoinGroupStatus.error,
             errorMessage: failure.message,
           ),
         ),
         (_) async {
-          // po dołączeniu pobierz grupę by móc nawigować
+          // po dołączeniu pobierz grupę, by móc nawigować
           final groupResult = await getGroupByInviteCode(event.groupCode);
           groupResult.fold(
             (_) => emit(state.copyWith(joinStatus: JoinGroupStatus.success)),

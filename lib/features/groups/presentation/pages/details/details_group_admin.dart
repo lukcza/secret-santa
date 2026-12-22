@@ -19,8 +19,15 @@ import 'package:go_router/go_router.dart';
 /// - [group.matches.isEmpty] → tryb rekrutacji: InviteCard, lista uczestników, "Start Drawing"
 /// - [group.matches.isNotEmpty] → tryb po losowaniu: lista wylosowanych par (read-only)
 class DetailsGroupAdmin extends StatefulWidget {
-  const DetailsGroupAdmin({super.key, required this.group});
+  const DetailsGroupAdmin({
+    super.key,
+    required this.group,
+    this.canManageInvite = false,
+  });
   final GroupEntity group;
+
+  /// Tylko organizator grupy może wydać / odświeżyć kod zaproszenia.
+  final bool canManageInvite;
 
   @override
   State<DetailsGroupAdmin> createState() => _DetailsGroupAdminState();
@@ -137,7 +144,15 @@ class _DetailsGroupAdminState extends State<DetailsGroupAdmin> {
       child: Column(
         children: [
           const SizedBox(height: 12),
-          InviteCard(inviteCode: group.inviteCode),
+          InviteCard(
+            inviteCode: group.inviteCode,
+            onGenerate:
+                widget.canManageInvite
+                    ? () => context.read<GroupBloc>().add(
+                      GenerateGroupCodeEvent(groupId: group.id),
+                    )
+                    : null,
+          ),
           const SizedBox(height: 12),
           _buildInfoRow(context, group),
           const SizedBox(height: 16),

@@ -1,10 +1,17 @@
 rules_version = '2';
-// UWAGA: ten plik zawiera TYLKO fragment /groups/{groupId} (baza = założone reguły
-// "odczyt dla zalogowanych, zapis tylko autor" + samodzielne dołączenie).
-// Aktywnych reguł produkcyjnych (m.in. /users) nie udało się odczytać przez Firebase CLI
-// (brak logowania), więc przed wdrożeniem scal ten blok z aktywnymi regułami; /users zostaje bez zmian.
-// OGRANICZENIE: inviteCode jest czytelny dla każdego zalogowanego (read: signedIn), więc reguła
-// NIE dowodzi posiadania kodu - kod to tylko wygoda wyszukiwania, nie bariera prywatności.
+// Komplet reguł: /users (bez zmian względem produkcji) + /groups + /invites.
+//
+// Model zaproszeń (Firestore-only, bez Cloud Functions):
+//  - /invites/{kod}: losowy kod (dokument = kod). Tylko `get` (brak `list`), więc kod trzeba znać.
+//    Zawiera wąski podgląd dla modala (tytuł, opis, budżet, waluta, data) i groupId.
+//  - /groups/{gid}/secrets/invite: kod widoczny tylko dla autora (nie leży w dokumencie grupy).
+//  - Dołączenie = atomowy batch: zapis /groups/{gid}/joins/{uid} (dowód: kod zaproszenia) oraz
+//    update grupy; reguła grupy sprawdza getAfter(joins/{uid}) i istnienie zaproszenia dla tej grupy.
+//
+// OGRANICZENIA: grupy sprzed tej zmiany mają `inviteCode` w dokumencie grupy (czytelny dla każdego
+// zalogowanego) - ten kod NIE jest już honorowany; autor musi wydać nowy kod (generateGroupCode),
+// który trafia do /invites i nie jest zapisywany w dokumencie grupy. Stary kod pozostaje widoczny
+// w starym dokumencie, dopóki autor go nie usunie (generateGroupCode to robi).
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -12,25 +19,81 @@ service cloud.firestore {
       return request.auth != null;
     }
 
+    match /users/{userId} {
+      allow create: if signedIn() && request.auth.uid == userId;
+      allow read, update: if signedIn() && request.auth.uid == userId;
+    }
+
     match /groups/{groupId} {
       allow read: if signedIn();
-      allow create: if signedIn() && request.resource.data.authorUID == request.auth.uid;
+      allow create: if signedIn();
 
-      // Samodzielne dołączenie: tylko dopisanie siebie (participantsUIDs + participants[uid]='confirmed'),
-      // tylko w stanie 'draft', bez zmiany innych pól.
-      function isSelfJoin() {
+      function groupPath() {
+        return /databases/$(database)/documents/groups/$(groupId);
+      }
+
+      // Dołączenie z zaproszeniem (dowód: joins/{uid} zapisany w tym samym batchu).
+      function isInvitedJoin() {
         let uid = request.auth.uid;
         let before = resource.data;
         let after = request.resource.data;
-        return after.diff(before).affectedKeys().hasOnly(['participantsUIDs', 'participants'])
-          && before.state == 'draft'
-          && !(uid in before.participantsUIDs)
-          && after.participantsUIDs == before.participantsUIDs.concat([uid])
+        let joinPath = /databases/$(database)/documents/groups/$(groupId)/joins/$(uid);
+        let secretPath = /databases/$(database)/documents/groups/$(groupId)/secrets/invite;
+        let invitePath = /databases/$(database)/documents/invites/$(getAfter(joinPath).data.code);
+        return existsAfter(joinPath)
+          && getAfter(joinPath).data.uid == uid
+          // kod z dowodu musi być AKTUALNY w sekrecie grupy (stare, nieusunięte zaproszenie nie działa)
+          && exists(secretPath)
+          && get(secretPath).data.code == getAfter(joinPath).data.code
+          && exists(invitePath)
+          && get(invitePath).data.groupId == groupId
+          && before.get('matches', {}).size() == 0
+          && after.diff(before).affectedKeys().hasOnly(['participantsUIDs', 'participants'])
           && after.participants.diff(before.participants).affectedKeys().hasOnly([uid])
-          && after.participants[uid] == 'confirmed';
+          && after.participants[uid] == 'confirmed'
+          && (
+            // nowy uczestnik: dopisuje wyłącznie siebie
+            (!(uid in before.participantsUIDs)
+              && after.participantsUIDs == before.participantsUIDs.concat([uid]))
+            // zaproszony przez organizatora: tylko zmiana własnego statusu invited -> confirmed
+            || (uid in before.participantsUIDs
+              && after.participantsUIDs == before.participantsUIDs
+              && before.participants[uid] == 'invited')
+          );
       }
 
-      allow update: if signedIn() && (resource.data.authorUID == request.auth.uid || isSelfJoin());
+      allow update: if signedIn() && (resource.data.authorUID == request.auth.uid || isInvitedJoin());
+      allow delete: if signedIn() && resource.data.authorUID == request.auth.uid;
+
+      // Dowód zaproszenia: tworzy/aktualizuje wyłącznie właściciel, z kodem istniejącego zaproszenia tej grupy.
+      match /joins/{uid} {
+        allow create, update: if signedIn() && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['code', 'uid'])
+          && request.resource.data.uid == uid
+          && request.resource.data.code is string
+          && exists(/databases/$(database)/documents/groups/$(groupId)/secrets/invite)
+          && get(/databases/$(database)/documents/groups/$(groupId)/secrets/invite).data.code == request.resource.data.code
+          && get(/databases/$(database)/documents/invites/$(request.resource.data.code)).data.groupId == groupId;
+        allow get: if signedIn() && request.auth.uid == uid;
+      }
+
+      // Kod zaproszenia widoczny tylko dla autora grupy.
+      match /secrets/{doc} {
+        allow get: if signedIn()
+          && get(/databases/$(database)/documents/groups/$(groupId)).data.authorUID == request.auth.uid;
+        // getAfter: grupa może powstać w tym samym batchu (atomowe tworzenie grupy z zaproszeniem)
+        allow create, update, delete: if signedIn()
+          && getAfter(/databases/$(database)/documents/groups/$(groupId)).data.authorUID == request.auth.uid;
+      }
+    }
+
+    match /invites/{code} {
+      // Tylko get po znanym kodzie; brak list.
+      allow get: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['groupId', 'authorUID', 'groupTitle', 'description', 'budgetLimit', 'currency', 'eventDate', 'createdAt'])
+        && request.resource.data.authorUID == request.auth.uid
+        && getAfter(/databases/$(database)/documents/groups/$(request.resource.data.groupId)).data.authorUID == request.auth.uid;
       allow delete: if signedIn() && resource.data.authorUID == request.auth.uid;
     }
   }

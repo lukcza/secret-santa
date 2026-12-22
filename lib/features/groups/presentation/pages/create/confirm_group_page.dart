@@ -73,10 +73,11 @@ class _ConfirmGroupPageState extends State<ConfirmGroupPage> {
             Navigator.pushReplacement(
               context,
               MaterialPageRoute(
-                builder: (context) => BlocProvider.value(
-                  value: groupBloc,
-                  child: const DetailsGroupPage(),
-                ),
+                builder:
+                    (context) => BlocProvider.value(
+                      value: groupBloc,
+                      child: const DetailsGroupPage(),
+                    ),
               ),
             );
           }
@@ -235,7 +236,7 @@ class _ConfirmGroupPageState extends State<ConfirmGroupPage> {
                                     eventDate: widget.date,
                                     createdAt: DateTime.now(),
                                     inviteCode: state.inviteCode ?? '',
-                                    state: state.status,
+                                    state: GroupStatus.draft,
                                   ),
                                 ),
                               );

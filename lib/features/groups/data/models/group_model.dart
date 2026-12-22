@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:secret_santa/core/enums/group_status.dart';
 import 'package:secret_santa/core/enums/user_status.dart';
@@ -59,14 +61,18 @@ class GroupModel extends GroupEntity {
       inviteCode: data['inviteCode'] ?? '',
 
       state: _stringToState(data['state']),
-      excludedPairs: data['excludedPairs'] == null
-          ? const {}
-          : Map<String, List<String>>.from(
-              data['excludedPairs'] as Map<String, dynamic>,
-            ),
-      matches: data['matches'] == null
-          ? const {}
-          : Map<String, String>.from(data['matches'] as Map<String, dynamic>),
+      excludedPairs:
+          data['excludedPairs'] == null
+              ? const {}
+              : Map<String, List<String>>.from(
+                data['excludedPairs'] as Map<String, dynamic>,
+              ),
+      matches:
+          data['matches'] == null
+              ? const {}
+              : Map<String, String>.from(
+                data['matches'] as Map<String, dynamic>,
+              ),
     );
   }
 
@@ -83,7 +89,9 @@ class GroupModel extends GroupEntity {
       'currency': currency,
       'eventDate': Timestamp.fromDate(eventDate),
       'createdAt': Timestamp.fromDate(createdAt),
-      'inviteCode': inviteCode,
+      // Kod zaproszenia nie leży w dokumencie grupy (czytelnym dla zalogowanych):
+      // trafia do /invites oraz /groups/{id}/secrets/invite.
+      'inviteCode': '',
       'state': state.name,
       'excludedPairs': excludedPairs,
       'matches': matches,
@@ -109,15 +117,16 @@ class GroupModel extends GroupEntity {
   static String normalizeInviteCode(String raw) =>
       raw.replaceAll(RegExp(r'\s+'), '').toUpperCase();
 
-  static String generateGroupCode() {
-    const length = 6;
-    const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
-    final rand = DateTime.now().millisecondsSinceEpoch;
-    final code = List.generate(length, (index) {
-      final charIndex = (rand + index) % chars.length;
-      return chars[charIndex];
-    }).join();
-    return code;
+  /// Kryptograficznie losowy kod zaproszenia (12 znaków z 32-znakowego alfabetu,
+  /// bez mylących znaków 0/O/1/I) - ok. 60 bitów entropii.
+  static String generateGroupCode({math.Random? random}) {
+    const length = 12;
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    final rand = random ?? math.Random.secure();
+    return List.generate(
+      length,
+      (_) => chars[rand.nextInt(chars.length)],
+    ).join();
   }
 
   @override

@@ -39,13 +39,14 @@ class GroupState extends Equatable {
     Map<String, String>? matches,
     List<WishlistItemEntity>? myGroupWishlist,
     bool? wishlistLoading,
+    bool clearInviteCode = false,
   }) {
     return GroupState(
       group: group ?? this.group,
       status: status ?? this.status,
       errorMessage: errorMessage ?? this.errorMessage,
       joinStatus: joinStatus ?? this.joinStatus,
-      inviteCode: inviteCode ?? this.inviteCode,
+      inviteCode: clearInviteCode ? null : (inviteCode ?? this.inviteCode),
       participants: participants ?? this.participants,
       matches: matches ?? this.matches,
       myGroupWishlist: myGroupWishlist ?? this.myGroupWishlist,

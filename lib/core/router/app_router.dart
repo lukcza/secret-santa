@@ -73,8 +73,8 @@ class AppRouter {
       GoRoute(
         path: "/create_group",
         builder:
-            (context, state) => BlocProvider.value(
-              value: di.sl<GroupBloc>(),
+            (context, state) => BlocProvider(
+              create: (_) => di.sl<GroupBloc>(),
               child: const SetDateGroupPage(),
             ),
       ),

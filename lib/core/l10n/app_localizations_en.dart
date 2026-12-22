@@ -507,6 +507,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get inviteCodeLabel => 'Invite Code';
 
   @override
+  String get generateInviteCode => 'Generate invite code';
+
+  @override
+  String get refreshInviteCode =>
+      'Issue a new code (the old one stops working)';
+
+  @override
   String get manage => 'Manage';
 
   @override

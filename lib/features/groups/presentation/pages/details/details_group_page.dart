@@ -31,7 +31,7 @@ class DetailsGroupPage extends StatelessWidget {
         final isAdmin = group.authorUID == currentUid;
 
         if (isAdmin) {
-          return DetailsGroupAdmin(group: group);
+          return DetailsGroupAdmin(group: group, canManageInvite: true);
         } else if (currentUser != null) {
           return DetailsGroupHubPage(
             group: group,
@@ -39,7 +39,9 @@ class DetailsGroupPage extends StatelessWidget {
             currentUser: currentUser,
           );
         } else {
-          return DetailsGroupAdmin(group: group); // fallback
+          return DetailsGroupAdmin(
+            group: group,
+          ); // fallback: bez zarządzania kodem
         }
       },
     );

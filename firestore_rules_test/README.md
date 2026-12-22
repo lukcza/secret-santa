@@ -1,19 +1,39 @@
 # Testy reguł Firestore (emulator)
 
-Uruchomienie z korzenia repo:
+    cd firestore_rules_test && npm install && cd ..
+    npx firebase-tools emulators:exec --config firestore_rules_test/firebase.emulator.json \
+      --only firestore --project qa-secret-santa "cd firestore_rules_test && npm test"
 
-    cd firestore_rules_test && npm install
-    npx firebase-tools emulators:exec --only firestore --project qa-secret-santa "npm test"
+Dane wyłącznie testowe (emulator, projekt `qa-secret-santa`). Główny `firebase.json` nie wskazuje reguł
+ani emulatorów - nic nie wdrażamy; `firebase.emulator.json` służy tylko do testów.
 
-Dane wyłącznie testowe (emulator, projekt `qa-secret-santa`), bez produkcji.
+## Model zaproszeń (Firestore-only, bez Cloud Functions)
 
-## Ograniczenia (ważne)
+`firestore.rules` zawiera KOMPLETNY zestaw: `/users` (bez zmian: create/read/update tylko własny uid,
+brak delete i podkolekcji), `/groups` (read/create dla zalogowanych, update/delete autor) oraz:
 
-- `firestore.rules` zawiera tylko blok `/groups/{groupId}`. Aktywnych reguł produkcyjnych nie dało się
-  odczytać przez Firebase CLI (brak logowania). Przed wdrożeniem scal blok z aktywnymi regułami;
-  reguły `/users` i inne uprawnienia zostają bez zmian.
-- `inviteCode` jest czytelny dla każdego zalogowanego (`allow read: if signedIn()`), więc reguły
-  NIE dowodzą posiadania kodu i kod nie jest barierą prywatności. Reguła zawęża tylko zapis:
-  zalogowany może dopisać wyłącznie siebie (`participantsUIDs` + `participants[uid]='confirmed'`),
-  tylko w grupie w stanie `draft`, bez zmiany innych pól. Realne ukrycie kodu wymagałoby zmiany modelu
-  danych (np. osobna kolekcja z kodami albo Cloud Function) - poza zakresem.
+- `/invites/{kod}` - losowy kod (12 znaków, `Random.secure`), `get` dla zalogowanych, **brak `list`**.
+  Tworzy tylko autor grupy, dokument nie może być nadpisany (kolizja = odmowa), usuwa autor.
+- `/groups/{id}/secrets/invite` - aktualny kod, czytelny wyłącznie dla autora. Kod NIE leży już
+  w dokumencie grupy (czytelnym dla każdego zalogowanego).
+- `/groups/{id}/joins/{uid}` - dowód zaproszenia zapisywany przez dołączającego w tym samym batchu co
+  update grupy; kod musi być **aktualny w sekrecie grupy** (stare, nieusunięte zaproszenie nie działa).
+- Dołączenie (batch): dopisanie wyłącznie siebie (`participantsUIDs` + `participants[uid]='confirmed'`)
+  albo zmiana własnego statusu `invited -> confirmed`; tylko gdy `matches` jest puste (po losowaniu nie).
+- Tworzenie grupy to jeden atomowy batch (grupa + zaproszenie + sekret); kolizja kodu odrzuca cały batch,
+  aplikacja ponawia go z nowym kodem i tym samym id grupy. Rotacja kodu to jedna transakcja
+  (nowe zaproszenie + nowy sekret + usunięcie starego + usunięcie legacy pola `inviteCode`).
+
+## Ograniczenia i blokady wdrożenia
+
+- Reguły są sprawdzone tylko na emulatorze; **nic nie wdrożono** (bez `firebase deploy`). Wdrożenie
+  zastępuje całe aktywne reguły, więc przed nim trzeba porównać plik z aktywnymi regułami produkcji.
+- Grupy sprzed zmiany nie mają sekretu: stary `inviteCode` (czytelny dla zalogowanych) **przestaje działać**.
+  Organizator musi użyć „Generate invite code" w widoku grupy; ta akcja usuwa też stare pole.
+- Podgląd po kodzie czyta dokument grupy (read dla zalogowanych to kontrakt produkcyjny), więc nie jest
+  „wąski" - zawężenie wymagałoby zmiany kontraktu odczytu grup.
+- Kod z 12 znaków (~60 bitów) chroni przed zgadywaniem, ale `get` po kodzie nie ma limitu zapytań
+  (Firestore-only, bez App Check / Functions). Kod widzi i może przekazać każdy, kto go dostał.
+- Przy włączonym limicie operacji w batchu/regułach (maks. 10 dostępów do dokumentów na żądanie) reguła
+  dołączenia używa 4 - jest zapas.
+- `leaveGroup` (wyjście z grupy) nie jest objęte tą zmianą i przy tych regułach działa tylko dla autora.
