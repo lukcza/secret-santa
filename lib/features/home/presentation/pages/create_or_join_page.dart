@@ -11,12 +11,23 @@ class CreateOrJoinPage extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         backgroundColor: Colors.transparent,
-        leading: IconButton(
-          onPressed: () => context.pop(),
-          icon: const Icon(Icons.close),
-          splashRadius: 24,
-          splashColor: Colors.blueGrey.withValues(alpha: 0.2),
-        ),
+        automaticallyImplyLeading: false,
+        actions: [
+          IconButton(
+            onPressed: () => context.pop(),
+            icon: Icon(
+              Icons.close,
+              color: Theme.of(context).colorScheme.onSurface,
+            ),
+            style: IconButton.styleFrom(
+              shape: CircleBorder(
+                side: BorderSide(color: Theme.of(context).colorScheme.outline),
+              ),
+            ),
+            splashRadius: 24,
+            splashColor: Colors.blueGrey.withValues(alpha: 0.2),
+          ),
+        ],
       ),
       body: Center(
         child: Padding(
@@ -27,9 +38,9 @@ class CreateOrJoinPage extends StatelessWidget {
             children: [
               Text(
                 context.loc.letsGetStarted,
-                style: Theme.of(
-                  context,
-                ).textTheme.headlineLarge?.copyWith(fontWeight: FontWeight.bold),
+                style: Theme.of(context).textTheme.headlineLarge?.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
               ),
               const SizedBox(height: 16),
               Text(
