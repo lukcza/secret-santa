@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:secret_santa/core/extensions/context_extension.dart';
 import 'package:secret_santa/core/theme/app_theme.dart';
 import 'package:secret_santa/core/enums/user_status.dart';
+import 'package:secret_santa/core/enums/group_status.dart';
 import 'package:secret_santa/features/auth/domain/entities/user_entity.dart';
 import 'package:secret_santa/features/groups/domain/entities/group_entity.dart';
 import 'package:secret_santa/features/groups/presentation/bloc/group_bloc.dart';
@@ -35,7 +36,7 @@ class DetailsGroupAdmin extends StatefulWidget {
 
 class _DetailsGroupAdminState extends State<DetailsGroupAdmin> {
   List<UserEntity> users = [];
-  late GroupEntity _group = widget.group;
+  late final GroupEntity _group = widget.group;
 
   @override
   void initState() {
@@ -45,27 +46,21 @@ class _DetailsGroupAdminState extends State<DetailsGroupAdmin> {
     );
   }
 
-  void Function(List<String>? emails)? _onBack() {
+  /// Dopisuje tylko nowych zaproszonych (pola, nie cały dokument) i nic nie robi,
+  /// gdy lista jest pusta - nie nadpisuje osób, które dołączyły w międzyczasie,
+  /// ani świeżo wydanego kodu.
+  void Function(List<String>? emails)? _onBack(String groupId) {
     return (emails) {
-      setState(() {
-        final Map<String, UserStatus> map = Map.from(_group.participants);
-        final List<String> uids = List.from(_group.participantsUIDs);
-        for (String email in emails!) {
-          if (map.containsKey(email)) continue;
-          map[email] = UserStatus.invited;
-          uids.add(email);
-        }
-        final updatedGroup = _group.copyWith(
-          participants: map,
-          participantsUIDs: uids,
-        );
-        _group = updatedGroup;
-        context.read<GroupBloc>().add(UpdateGroupEvent(updatedGroup));
-      });
+      if (emails == null || emails.isEmpty) return;
+      context.read<GroupBloc>().add(
+        AddInviteesEvent(groupId: groupId, emails: emails),
+      );
     };
   }
 
   void _showAddMoreSheet(BuildContext context) {
+    // Zawsze aktualna grupa z bloca (z bieżącym kodem), nie lokalna kopia.
+    final current = context.read<GroupBloc>().state.group ?? _group;
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -84,7 +79,11 @@ class _DetailsGroupAdminState extends State<DetailsGroupAdmin> {
                     borderRadius: const BorderRadius.vertical(
                       top: Radius.circular(24),
                     ),
-                    child: ManuallyInvitePage(onBack: _onBack()),
+                    child: ManuallyInvitePage(
+                      groupId: current.id,
+                      inviteCode: current.inviteCode,
+                      onBack: _onBack(current.id),
+                    ),
                   ),
             ),
           ),
@@ -103,6 +102,11 @@ class _DetailsGroupAdminState extends State<DetailsGroupAdmin> {
   Widget build(BuildContext context) {
     return BlocConsumer<GroupBloc, GroupState>(
       listener: (context, state) {
+        if (state.status == GroupStatus.error && state.errorMessage != null) {
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text(state.errorMessage!)));
+        }
         if (state.participants.isNotEmpty) {
           setState(() => users = state.participants);
         }
@@ -126,9 +130,10 @@ class _DetailsGroupAdminState extends State<DetailsGroupAdmin> {
               ),
             ),
             body: SafeArea(
-              child: hasMatches
-                  ? _buildDrawnView(context, group)
-                  : _buildRecruitingView(context, group),
+              child:
+                  hasMatches
+                      ? _buildDrawnView(context, group)
+                      : _buildRecruitingView(context, group),
             ),
           ),
         );
@@ -206,10 +211,7 @@ class _DetailsGroupAdminState extends State<DetailsGroupAdmin> {
               ),
               const SizedBox(width: 8),
               Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 8,
-                  vertical: 2,
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                 decoration: BoxDecoration(
                   color: Theme.of(context).colorScheme.surface,
                   borderRadius: BorderRadius.circular(20),

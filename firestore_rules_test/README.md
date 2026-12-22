@@ -26,6 +26,13 @@ brak delete i podkolekcji), `/groups` (read/create dla zalogowanych, update/dele
 
 ## Ograniczenia i blokady wdrożenia
 
+- **Kolejność wdrożenia: najpierw reguły, potem aplikacja.** Nowa aplikacja zapisuje /invites i sekrety;
+  przy starych regułach tworzenie grupy zostanie odrzucone (aplikacja zgłasza wtedy oryginalny błąd
+  `permission-denied`, a nie „kolizję kodu").
+- Zaproszony e-mailem, który dołącza kodem, zastępuje swój wpis e-mail swoim UID (reguła porównuje
+  `request.auth.token.email`; token nie musi mieć zweryfikowanego e-maila - kod i tak jest wymagany).
+- „Add more" dopisuje e-maile polami (`arrayUnion` + `participants.<mail>`), nie nadpisuje dokumentu grupy.
+
 - Reguły są sprawdzone tylko na emulatorze; **nic nie wdrożono** (bez `firebase deploy`). Wdrożenie
   zastępuje całe aktywne reguły, więc przed nim trzeba porównać plik z aktywnymi regułami produkcji.
 - Grupy sprzed zmiany nie mają sekretu: stary `inviteCode` (czytelny dla zalogowanych) **przestaje działać**.

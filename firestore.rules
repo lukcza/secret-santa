@@ -49,16 +49,25 @@ service cloud.firestore {
           && get(invitePath).data.groupId == groupId
           && before.get('matches', {}).size() == 0
           && after.diff(before).affectedKeys().hasOnly(['participantsUIDs', 'participants'])
-          && after.participants.diff(before.participants).affectedKeys().hasOnly([uid])
           && after.participants[uid] == 'confirmed'
           && (
             // nowy uczestnik: dopisuje wyłącznie siebie
             (!(uid in before.participantsUIDs)
-              && after.participantsUIDs == before.participantsUIDs.concat([uid]))
+              && after.participantsUIDs == before.participantsUIDs.concat([uid])
+              && after.participants.diff(before.participants).affectedKeys().hasOnly([uid]))
             // zaproszony przez organizatora: tylko zmiana własnego statusu invited -> confirmed
             || (uid in before.participantsUIDs
               && after.participantsUIDs == before.participantsUIDs
-              && before.participants[uid] == 'invited')
+              && before.participants[uid] == 'invited'
+              && after.participants.diff(before.participants).affectedKeys().hasOnly([uid]))
+            // zaproszony e-mailem: jego wpis (e-mail z tokena) zostaje zastąpiony jego UID
+            || (!(uid in before.participantsUIDs)
+              && request.auth.token.get('email', '') != ''
+              && request.auth.token.email in before.participantsUIDs
+              && before.participants[request.auth.token.email] == 'invited'
+              && after.participantsUIDs == before.participantsUIDs.removeAll([request.auth.token.email]).concat([uid])
+              && !(request.auth.token.email in after.participants)
+              && after.participants.diff(before.participants).affectedKeys().hasOnly([uid, request.auth.token.email]))
           );
       }
 

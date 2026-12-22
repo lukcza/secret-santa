@@ -19,6 +19,7 @@ import 'package:secret_santa/features/groups/domain/usecases/get_groups_particip
 import 'package:secret_santa/features/groups/domain/usecases/join_group.dart';
 import 'package:secret_santa/features/groups/domain/usecases/leave_group.dart';
 import 'package:secret_santa/features/groups/domain/usecases/update_group.dart';
+import 'package:secret_santa/features/groups/domain/usecases/add_invitees.dart';
 
 class FakeJoinGroup implements JoinGroup {
   @override
@@ -33,6 +34,11 @@ class FakeCreateGroup implements CreateGroup {
 class FakeLeaveGroup implements LeaveGroup {
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _NoopAddInvitees implements AddInvitees {
+  @override
+  dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
 }
 
 class FakeUpdateGroup implements UpdateGroup {
@@ -108,6 +114,7 @@ void main() {
       createGroup: fakeCreateGroup,
       leaveGroup: fakeLeaveGroup,
       updateGroup: fakeUpdateGroup,
+      addInvitees: _NoopAddInvitees(),
       generateGroupCode: fakeGenerateGroupCode,
       getGroupsParticipants: fakeGetGroupsParticipants,
       getGroupWishlist: FakeGetGroupWishlist(),

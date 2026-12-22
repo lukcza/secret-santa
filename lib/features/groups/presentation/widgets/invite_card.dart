@@ -94,34 +94,43 @@ class _InviteCardState extends State<InviteCard> {
                       ),
                     ),
                     const SizedBox(height: 2),
-                    Wrap(
-                      spacing: 2,
-                      runSpacing: 4,
-                      children:
-                          widget.inviteCode.split('').map((char) {
-                            return Container(
-                              width: 19,
-                              height: 28,
-                              decoration: BoxDecoration(
-                                color: colorScheme.surface,
-                                borderRadius: BorderRadius.circular(6),
-                                border: Border.all(
-                                  color: AppTheme.primary.withValues(
-                                    alpha: 0.3,
+                    Semantics(
+                      label: widget.inviteCode,
+                      excludeSemantics: true,
+                      child: Wrap(
+                        spacing: 2,
+                        runSpacing: 4,
+                        children:
+                            widget.inviteCode.split('').map((char) {
+                              return Container(
+                                constraints: const BoxConstraints(
+                                  minWidth: 19,
+                                  minHeight: 28,
+                                ),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 2,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: colorScheme.surface,
+                                  borderRadius: BorderRadius.circular(6),
+                                  border: Border.all(
+                                    color: AppTheme.primary.withValues(
+                                      alpha: 0.3,
+                                    ),
                                   ),
                                 ),
-                              ),
-                              alignment: Alignment.center,
-                              child: Text(
-                                char,
-                                style: TextStyle(
-                                  color: colorScheme.primary,
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w900,
+                                alignment: Alignment.center,
+                                child: Text(
+                                  char,
+                                  style: TextStyle(
+                                    color: colorScheme.primary,
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w900,
+                                  ),
                                 ),
-                              ),
-                            );
-                          }).toList(),
+                              );
+                            }).toList(),
+                      ),
                     ),
                   ],
                 ),

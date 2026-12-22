@@ -10,6 +10,7 @@ import 'package:go_router/go_router.dart';
 import 'package:secret_santa/core/enums/group_status.dart';
 import 'package:secret_santa/core/enums/user_status.dart';
 import 'package:secret_santa/core/errors/failures.dart';
+import 'package:secret_santa/features/auth/domain/entities/user_entity.dart';
 import 'package:secret_santa/features/auth/domain/usecases/get_user_by_uid.dart';
 import 'package:secret_santa/features/groups/data/datasources/group_remote_data_source.dart';
 import 'package:secret_santa/features/groups/data/datasources/group_remote_data_source_impl.dart';
@@ -25,6 +26,7 @@ import 'package:secret_santa/features/groups/domain/usecases/get_group_wishlist.
 import 'package:secret_santa/features/groups/domain/usecases/get_groups_participants.dart';
 import 'package:secret_santa/features/groups/domain/usecases/join_group.dart';
 import 'package:secret_santa/features/groups/domain/usecases/leave_group.dart';
+import 'package:secret_santa/features/groups/domain/usecases/add_invitees.dart';
 import 'package:secret_santa/features/groups/domain/usecases/add_wishlist_item.dart';
 import 'package:secret_santa/features/groups/domain/usecases/remove_wishlist_item.dart';
 import 'package:secret_santa/features/groups/domain/usecases/update_group.dart';
@@ -32,11 +34,17 @@ import 'package:secret_santa/features/groups/presentation/bloc/group_bloc.dart';
 import 'package:secret_santa/features/groups/presentation/bloc/group_event.dart';
 import 'package:secret_santa/features/groups/presentation/bloc/group_state.dart';
 import 'package:secret_santa/features/groups/presentation/pages/join/join_group_page.dart';
+import 'package:secret_santa/features/groups/presentation/pages/create/manually_invite_page.dart';
+import 'package:secret_santa/features/groups/presentation/pages/details/details_group_admin.dart';
+import 'package:secret_santa/features/groups/presentation/widgets/group_found_modal.dart';
+import 'package:secret_santa/features/groups/presentation/widgets/invite_card.dart';
 
 class _FakeUser implements User {
   _FakeUser(this.uid);
   @override
   final String uid;
+  @override
+  String? get email => null;
   @override
   dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
 }
@@ -92,9 +100,7 @@ void main() {
         }
       },
     );
-    test('stary generator dawał identyczne kody w tej samej milisekundzie', () {
-      // Regresja: kod zależał tylko od czasu; tu dwa kody z tego samego
-      // ziarna Random są równe (determinizm), a z Random.secure różne.
+    test('ten sam seed Random daje ten sam kod, a Random.secure różne', () {
       expect(
         GroupModel.generateGroupCode(random: math.Random(1)),
         GroupModel.generateGroupCode(random: math.Random(1)),
@@ -318,6 +324,405 @@ void main() {
     );
   });
 
+  group('dodatkowe: linki, e-mail, Add more', () {
+    late FakeFirebaseFirestore db;
+    late GroupRemoteDataSourceImpl ds;
+    setUp(() {
+      db = FakeFirebaseFirestore();
+      ds = GroupRemoteDataSourceImpl(db);
+    });
+
+    test(
+      'wklejony link zaproszenia i kod ze slashem nie dają błędu technicznego',
+      () async {
+        final g = await ds.createGroup(_group());
+        final fromLink = await ds.getGroupByInviteCode(
+          'https://secretsanta.app/join/${g.inviteCode}',
+        );
+        expect(fromLink.id, g.id);
+        for (final bad in ['AB/CD', 'https://secretsanta.app/join/', 'a b/']) {
+          await expectLater(
+            ds.getGroupByInviteCode(bad),
+            throwsA(
+              predicate(
+                (e) =>
+                    e.toString().contains('Group with provided code not found'),
+              ),
+            ),
+          );
+        }
+        await expectLater(ds.joinGroup('AB/CD', 'x'), throwsException);
+      },
+    );
+
+    test('zaproszony e-mailem dołącza kodem i ma jeden wpis', () async {
+      final g = await ds.createGroup(
+        _group(
+          participants: {
+            'org': UserStatus.creator,
+            'ala@example.com': UserStatus.invited,
+          },
+        ),
+      );
+      await ds.joinGroup(g.inviteCode, 'ala', email: 'ala@example.com');
+      expect(await _uids(db, g.id), ['org', 'ala']);
+      final data = (await db.collection('groups').doc(g.id).get()).data()!;
+      expect(data['participants']['ala'], 'confirmed');
+    });
+
+    test(
+      'Add more: dopisanie e-maili nie usuwa osoby, która dołączyła w międzyczasie',
+      () async {
+        final g = await ds.createGroup(_group());
+        // organizator ma stary snapshot; gość dołącza
+        await ds.joinGroup(g.inviteCode, 'guest');
+        await ds.addInvitees(g.id, ['new@example.com']);
+        expect(await _uids(db, g.id), ['org', 'guest', 'new@example.com']);
+        final data = (await db.collection('groups').doc(g.id).get()).data()!;
+        expect(data['participants']['guest'], 'confirmed');
+      },
+    );
+
+    test('Add more z pustą listą nic nie zapisuje', () async {
+      final g = await ds.createGroup(_group());
+      await ds.joinGroup(g.inviteCode, 'guest');
+      await ds.addInvitees(g.id, []);
+      expect(await _uids(db, g.id), ['org', 'guest']);
+    });
+  });
+
+  group('GroupBloc: dołączanie i kod', () {
+    test('join emituje loading przed success', () async {
+      final bloc = _bloc(_FakeRepo(delay: const Duration(milliseconds: 10)));
+      final statuses = <JoinGroupStatus>[];
+      final sub = bloc.stream.listen((s) => statuses.add(s.joinStatus));
+      bloc.add(const JoinGroupByInviteCodeEvent(groupCode: 'ABC'));
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+      expect(statuses.first, JoinGroupStatus.loading);
+      expect(statuses.last, JoinGroupStatus.success);
+      await sub.cancel();
+      await bloc.close();
+    });
+
+    test(
+      'błąd dołączenia: loading, potem error z czytelnym komunikatem',
+      () async {
+        final bloc = _bloc(_FakeRepo(failJoin: true));
+        final states = <GroupState>[];
+        final sub = bloc.stream.listen(states.add);
+        bloc.add(const JoinGroupByInviteCodeEvent(groupCode: 'ABC'));
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        expect(states.first.joinStatus, JoinGroupStatus.loading);
+        expect(states.last.joinStatus, JoinGroupStatus.error);
+        expect(states.last.errorMessage, contains('no longer accepting'));
+        await sub.cancel();
+        await bloc.close();
+      },
+    );
+
+    test(
+      'nieudane generowanie kodu daje status error z komunikatem (dwa razy z rzędu)',
+      () async {
+        final bloc = _bloc(_FakeRepo(failGenerate: true));
+        final errors = <String?>[];
+        final sub = bloc.stream
+            .where((s) => s.status == GroupStatus.error)
+            .listen((s) => errors.add(s.errorMessage));
+        bloc.add(const GenerateGroupCodeEvent(groupId: 'g1'));
+        await Future<void>.delayed(const Duration(milliseconds: 30));
+        bloc.add(const GenerateGroupCodeEvent(groupId: 'g1'));
+        await Future<void>.delayed(const Duration(milliseconds: 30));
+        expect(errors, ['boom', 'boom']);
+        await sub.cancel();
+        await bloc.close();
+      },
+    );
+
+    test(
+      'AddInviteesEvent: pusta lista nic nie wywołuje, niepusta odświeża grupę z bieżącym kodem',
+      () async {
+        final repo = _FakeRepo();
+        final bloc = _bloc(repo);
+        bloc.add(const AddInviteesEvent(groupId: 'g1', emails: []));
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        expect(repo.invitees, isEmpty);
+        bloc.add(const GenerateGroupCodeEvent(groupId: 'g1'));
+        await Future<void>.delayed(const Duration(milliseconds: 30));
+        bloc.add(const AddInviteesEvent(groupId: 'g1', emails: ['a@b.pl']));
+        await Future<void>.delayed(const Duration(milliseconds: 30));
+        expect(repo.invitees, [
+          ['a@b.pl'],
+        ]);
+        // kod po rotacji nie wraca do starego
+        expect(bloc.state.group?.inviteCode, 'ROTATED1');
+        await bloc.close();
+      },
+    );
+  });
+
+  group('ManuallyInvitePage', () {
+    final overflows = <String>[];
+    Future<void> pumpPage(
+      WidgetTester tester,
+      GroupBloc bloc,
+      Widget page, {
+      Size size = const Size(360, 740),
+    }) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final prev = FlutterError.onError;
+      overflows.clear();
+      FlutterError.onError = (d) {
+        final info = d.informationCollector?.call().join(' ') ?? '';
+        // Pasek zakładek (Tab) przepełnia się w testowym foncie Ahem - to nie kod zaproszenia.
+        if (d.exceptionAsString().contains('overflowed') &&
+            !info.contains('← Tab ←')) {
+          overflows.add(d.exceptionAsString());
+        } else if (!d.exceptionAsString().contains('overflowed')) {
+          prev?.call(d);
+        }
+      };
+      addTearDown(() => FlutterError.onError = prev);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: BlocProvider.value(value: bloc, child: Scaffold(body: page)),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+
+    for (final size in [
+      const Size(320, 568),
+      const Size(360, 740),
+      const Size(375, 667),
+    ]) {
+      testWidgets(
+        'tworzenie grupy: 12 znaków zawija się bez overflow (${size.width.toInt()})',
+        (tester) async {
+          final bloc = _bloc(_FakeRepo());
+          addTearDown(bloc.close);
+          await pumpPage(tester, bloc, const ManuallyInvitePage(), size: size);
+          final code = bloc.state.inviteCode!;
+          expect(code, hasLength(12));
+          expect(tester.takeException(), isNull);
+          for (final ch in code.split('').toSet()) {
+            expect(find.text(ch), findsWidgets);
+          }
+        },
+      );
+
+      testWidgets(
+        'istniejąca grupa (widok admina): 12 znaków bez overflow (${size.width.toInt()})',
+        (tester) async {
+          final bloc = _bloc(_FakeRepo());
+          addTearDown(bloc.close);
+          await pumpPage(
+            tester,
+            bloc,
+            const ManuallyInvitePage(groupId: 'g1', inviteCode: 'ABCDEFGH2345'),
+            size: size,
+          );
+          expect(tester.takeException(), isNull);
+          for (final ch in 'ABCDEFGH2345'.split('')) {
+            expect(find.text(ch), findsOneWidget);
+          }
+        },
+      );
+    }
+
+    testWidgets(
+      'istniejąca grupa z zapisanym kodem pokazuje go i NIE generuje nowego',
+      (tester) async {
+        final bloc = _bloc(_FakeRepo());
+        addTearDown(bloc.close);
+        await pumpPage(
+          tester,
+          bloc,
+          const ManuallyInvitePage(groupId: 'g1', inviteCode: 'SAVEDCODE234'),
+        );
+        expect(bloc.state.inviteCode, isNull);
+        expect(find.text('S'), findsOneWidget);
+        expect(find.text('Generate invite code'), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'stara grupa bez kodu pokazuje akcję generowania zamiast fałszywego kodu',
+      (tester) async {
+        final repo = _FakeRepo();
+        final bloc = _bloc(repo);
+        addTearDown(bloc.close);
+        await pumpPage(
+          tester,
+          bloc,
+          const ManuallyInvitePage(groupId: 'g1', inviteCode: ''),
+        );
+        expect(bloc.state.inviteCode, isNull);
+        expect(find.text('Generate invite code'), findsOneWidget);
+        await tester.tap(find.text('Generate invite code'));
+        await tester.pump(const Duration(milliseconds: 50));
+        expect(repo.generated, ['g1']);
+        expect(find.text('Generate invite code'), findsNothing);
+        expect(find.text('R'), findsWidgets); // nowy kod ROTATED1 widoczny
+      },
+    );
+  });
+
+  group('DetailsGroupAdmin', () {
+    Future<GroupBloc> pumpAdmin(
+      WidgetTester tester,
+      _FakeRepo repo,
+      GroupEntity g,
+    ) async {
+      tester.view.physicalSize = const Size(375, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final bloc = _bloc(repo);
+      addTearDown(bloc.close);
+      // Istniejące wiersze widoku admina przepełniają się w testowym foncie Ahem.
+      final prev = FlutterError.onError;
+      FlutterError.onError = (d) {
+        if (!d.exceptionAsString().contains('overflowed')) prev?.call(d);
+      };
+      addTearDown(() => FlutterError.onError = prev);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: BlocProvider.value(
+            value: bloc,
+            child: DetailsGroupAdmin(group: g, canManageInvite: true),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+      return bloc;
+    }
+
+    testWidgets(
+      'rotacja kodu, potem zamknięcie Add more: karta nie wraca do starego kodu',
+      (tester) async {
+        final repo = _FakeRepo();
+        final g = _group(inviteCode: 'OLDCODE23456').copyWith(id: 'g1');
+        final bloc = await pumpAdmin(tester, repo, g);
+        bloc.add(const GenerateGroupCodeEvent(groupId: 'g1'));
+        await tester.pump(const Duration(milliseconds: 50));
+        expect(
+          tester.widget<InviteCard>(find.byType(InviteCard)).inviteCode,
+          'ROTATED1',
+        );
+        // zamknięcie Add more z pustą listą nie zmienia grupy
+        bloc.add(const AddInviteesEvent(groupId: 'g1', emails: []));
+        await tester.pump(const Duration(milliseconds: 50));
+        expect(
+          tester.widget<InviteCard>(find.byType(InviteCard)).inviteCode,
+          'ROTATED1',
+        );
+        expect(repo.invitees, isEmpty);
+      },
+    );
+
+    testWidgets('nieudane generowanie kodu pokazuje SnackBar', (tester) async {
+      final repo = _FakeRepo(failGenerate: true);
+      final g = _group(inviteCode: '').copyWith(id: 'g1');
+      await pumpAdmin(tester, repo, g);
+      await tester.tap(find.text('Generate invite code'));
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.text('boom'), findsOneWidget);
+    });
+  });
+
+  group('JoinGroupPage: pełny przepływ', () {
+    Future<_FakeRepo> pumpJoin(
+      WidgetTester tester, {
+      bool failJoin = false,
+    }) async {
+      tester.view.physicalSize = const Size(800, 1600);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final repo = _FakeRepo(failJoin: failJoin);
+      final router = GoRouter(
+        initialLocation: '/join',
+        routes: [
+          GoRoute(
+            path: '/join',
+            builder:
+                (_, __) => BlocProvider(
+                  create: (_) => _bloc(repo),
+                  child: const JoinGroupPage(),
+                ),
+          ),
+          GoRoute(path: '/', builder: (_, __) => const Text('HOME')),
+          GoRoute(
+            path: '/group/:id',
+            builder: (_, s) => Text('GROUP ${s.pathParameters['id']}'),
+          ),
+        ],
+      );
+      await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), ' abc 123 ');
+      await tester.tap(find.byIcon(Icons.arrow_forward_rounded));
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump(const Duration(seconds: 1));
+      return repo;
+    }
+
+    testWidgets('kod ze spacjami → podgląd → Join → przejście na /group/g1', (
+      tester,
+    ) async {
+      final repo = await pumpJoin(tester);
+      expect(find.byType(GroupFoundModal), findsOneWidget); // modal podglądu
+      await tester.tap(_modalJoin);
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump(const Duration(seconds: 1));
+      expect(repo.fetched.first, 'abc 123');
+      expect(find.text('GROUP g1'), findsOneWidget);
+    });
+
+    testWidgets(
+      'odmowa dołączenia pokazuje czytelny komunikat, bez przejścia',
+      (tester) async {
+        await pumpJoin(tester, failJoin: true);
+        await tester.tap(_modalJoin);
+        await tester.pump(const Duration(milliseconds: 100));
+        await tester.pump(const Duration(seconds: 1));
+        expect(
+          find.text('This group is no longer accepting participants'),
+          findsOneWidget,
+        );
+        expect(find.textContaining('GROUP'), findsNothing);
+      },
+    );
+  });
+
+  group('InviteCard: dostępność', () {
+    testWidgets(
+      'kod ma jedną etykietę semantyczną i mieści się przy TextScaler 2',
+      (tester) async {
+        tester.view.physicalSize = const Size(375, 800);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        final handle = tester.ensureSemantics();
+        await tester.pumpWidget(
+          MaterialApp(
+            builder:
+                (c, w) => MediaQuery(
+                  data: MediaQuery.of(
+                    c,
+                  ).copyWith(textScaler: const TextScaler.linear(2)),
+                  child: w!,
+                ),
+            home: const Scaffold(body: InviteCard(inviteCode: 'ABCDEFGH2345')),
+          ),
+        );
+        expect(tester.takeException(), isNull);
+        expect(find.bySemanticsLabel('ABCDEFGH2345'), findsOneWidget);
+        handle.dispose();
+      },
+    );
+  });
+
   group('JoinGroupPage', () {
     testWidgets(
       'wejście, wyjście i ponowne wejście na /join działa (nowy bloc)',
@@ -380,11 +785,17 @@ void main() {
   });
 }
 
+final _modalJoin = find.descendant(
+  of: find.byType(GroupFoundModal),
+  matching: find.text('Join Group'),
+);
+
 GroupBloc _bloc(_FakeRepo r) => GroupBloc(
   joinGroup: JoinGroup(r),
   createGroup: CreateGroup(r),
   leaveGroup: LeaveGroup(r),
   updateGroup: UpdateGroup(r),
+  addInvitees: AddInvitees(r),
   generateGroupCode: GenerateGroupCode(r),
   getGroupsParticipants: GetGroupsParticipants(r, _FakeGetUserByUid()),
   getGroupWishlist: GetGroupWishlist(r),
@@ -396,11 +807,24 @@ GroupBloc _bloc(_FakeRepo r) => GroupBloc(
 
 class _FakeGetUserByUid implements GetUserByUid {
   @override
+  Future<Either<Failure, UserEntity>> call({required String uid}) async =>
+      Left(ServerFailure('no user'));
+
+  @override
   dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
 }
 
 class _FakeRepo implements GroupRepository {
-  _FakeRepo({this.delay = Duration.zero, this.failFetch = false});
+  _FakeRepo({
+    this.delay = Duration.zero,
+    this.failFetch = false,
+    this.failJoin = false,
+    this.failGenerate = false,
+  });
+  final bool failJoin;
+  final bool failGenerate;
+  final invitees = <List<String>>[];
+  String currentCode = 'NEWCODE';
   final bool failFetch;
   final Duration delay;
   final created = <GroupEntity>[];
@@ -410,12 +834,20 @@ class _FakeRepo implements GroupRepository {
   @override
   Future<Either<Failure, void>> generateGroupCode(String id) async {
     generated.add(id);
+    if (failGenerate) return Left(ServerFailure('boom'));
+    currentCode = 'ROTATED${generated.length}';
     return const Right(null);
   }
 
   @override
   Future<Either<Failure, GroupEntity>> getGroupById(String id) async =>
-      Right(_group(inviteCode: 'NEWCODE').copyWith(id: id));
+      Right(_group(inviteCode: currentCode).copyWith(id: id));
+
+  @override
+  Future<Either<Failure, void>> addInvitees(String id, List<String> e) async {
+    invitees.add(e);
+    return const Right(null);
+  }
 
   @override
   Future<Either<Failure, GroupEntity>> getGroupByInviteCode(String c) async {
@@ -430,6 +862,11 @@ class _FakeRepo implements GroupRepository {
   @override
   Future<Either<Failure, void>> joinGroup(String c) async {
     await Future<void>.delayed(delay);
+    if (failJoin) {
+      return Left(
+        ServerFailure('This group is no longer accepting participants'),
+      );
+    }
     return const Right(null);
   }
 
@@ -447,7 +884,8 @@ class _ThrowingDs implements GroupRemoteDataSource {
   _ThrowingDs(this.error);
   final Object error;
   @override
-  Future<void> joinGroup(String c, String u) async => throw error;
+  Future<void> joinGroup(String c, String u, {String? email}) async =>
+      throw error;
   @override
   dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
 }

@@ -27,6 +27,7 @@ import 'package:secret_santa/features/groups/domain/usecases/get_group_code.dart
 import 'package:secret_santa/features/groups/domain/usecases/join_group.dart';
 import 'package:secret_santa/features/groups/domain/usecases/leave_group.dart';
 import 'package:secret_santa/features/groups/domain/usecases/update_group.dart';
+import 'package:secret_santa/features/groups/domain/usecases/add_invitees.dart';
 import 'package:secret_santa/features/groups/domain/usecases/get_group_wishlist.dart';
 import 'package:secret_santa/features/groups/domain/usecases/add_wishlist_item.dart';
 import 'package:secret_santa/features/groups/domain/usecases/remove_wishlist_item.dart';
@@ -64,6 +65,7 @@ Future<void> init() async {
   sl.registerLazySingleton(() => GetGroupById(sl()));
   sl.registerLazySingleton(() => GetGroupByInviteCode(sl()));
   sl.registerLazySingleton(() => UpdateGroup(sl()));
+  sl.registerLazySingleton(() => AddInvitees(sl()));
   sl.registerLazySingleton(() => GenerateGroupCode(sl()));
   sl.registerLazySingleton(() => GetGroupsParticipants(sl(), sl()));
   sl.registerLazySingleton(() => GetGroupWishlist(sl()));
@@ -89,6 +91,7 @@ Future<void> init() async {
       getGroupByInviteCode: sl(),
       leaveGroup: sl(),
       updateGroup: sl(),
+      addInvitees: sl(),
       generateGroupCode: sl(),
       getGroupsParticipants: sl(),
       getGroupWishlist: sl(),

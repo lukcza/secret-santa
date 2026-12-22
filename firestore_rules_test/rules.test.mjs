@@ -105,14 +105,13 @@ test('powtórne dołączenie tego samego konta odrzucone (bez duplikatu)', async
   await assertFails(join('guest', 'CODE-G1'));
   assert.deepEqual((await members()).participantsUIDs, ['org', 'inv', 'guest']);
 });
-test('wyścig: dwa konta naraz oba wchodzą, bez utraty zapisów', async () => {
+test('wyścig: dwa konta naraz - oba wchodzą, bez utraty zapisów', async () => {
   const r = await Promise.allSettled([join('a', 'CODE-G1'), join('b', 'CODE-G1')]);
   const ok = r.filter((x) => x.status === 'fulfilled').length;
   const d = await members();
-  // każdy sukces = dokładnie jeden uczestnik, bez duplikatów
+  assert.equal(ok, 2);
   assert.equal(new Set(d.participantsUIDs).size, d.participantsUIDs.length);
-  assert.equal(d.participantsUIDs.length, 2 + ok);
-  assert.ok(ok >= 1);
+  assert.deepEqual([...d.participantsUIDs].sort(), ['a', 'b', 'inv', 'org']);
 });
 test('wyścig: to samo konto dwa razy naraz - jeden uid', async () => {
   await Promise.allSettled([join('a', 'CODE-G1'), join('a', 'CODE-G1')]);
@@ -227,4 +226,27 @@ test('rotacja: wyścig dwóch rotacji zostawia dokładnie jeden aktywny kod', as
 test('stara grupa bez sekretu: dołączenie niemożliwe do czasu wydania kodu przez autora', async () => {
   await admin((f) => setDoc(doc(f, 'invites/ORPHAN'), { groupId: 'old', authorUID: 'org', groupTitle: 'S' }));
   await assertFails(join('guest', 'ORPHAN', 'old'));
+});
+
+test('zaproszony e-mailem dołącza kodem i ma jeden wpis (e-mail zastąpiony UID)', async () => {
+  await admin(async (f) => {
+    await setDoc(doc(f, 'groups/g3'), { authorUID: 'org', participantsUIDs: ['org', 'ala@example.com'], participants: { org: 'creator', 'ala@example.com': 'invited' }, state: 'draft', title: 'M', matches: {} });
+    await setDoc(doc(f, 'groups/g3/secrets/invite'), { code: 'CODE-G3' });
+    await setDoc(doc(f, 'invites/CODE-G3'), { groupId: 'g3', authorUID: 'org', groupTitle: 'M' });
+  });
+  const f = env.authenticatedContext('ala', { email: 'ala@example.com' }).firestore();
+  const b = writeBatch(f);
+  b.set(doc(f, 'groups/g3/joins/ala'), { code: 'CODE-G3', uid: 'ala' });
+  b.update(doc(f, 'groups/g3'), { participantsUIDs: ['org', 'ala'], participants: { org: 'creator', ala: 'confirmed' } });
+  await assertSucceeds(b.commit());
+  const d = await members('g3');
+  assert.deepEqual(d.participantsUIDs, ['org', 'ala']);
+  assert.equal(d.participants['ala@example.com'], undefined);
+  // cudzy e-mail w tokenie: odrzucone
+  await admin(async (ff) => { await setDoc(doc(ff, 'groups/g3'), { authorUID: 'org', participantsUIDs: ['org', 'ala@example.com'], participants: { org: 'creator', 'ala@example.com': 'invited' }, state: 'draft', title: 'M', matches: {} }); });
+  const f2 = env.authenticatedContext('eve', { email: 'eve@example.com' }).firestore();
+  const b2 = writeBatch(f2);
+  b2.set(doc(f2, 'groups/g3/joins/eve'), { code: 'CODE-G3', uid: 'eve' });
+  b2.update(doc(f2, 'groups/g3'), { participantsUIDs: ['org', 'eve'], participants: { org: 'creator', eve: 'confirmed' } });
+  await assertFails(b2.commit());
 });

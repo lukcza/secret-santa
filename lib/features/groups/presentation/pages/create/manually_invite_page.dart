@@ -4,12 +4,24 @@ import 'package:secret_santa/core/theme/app_theme.dart';
 import 'package:secret_santa/features/groups/presentation/bloc/group_bloc.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:secret_santa/features/groups/presentation/bloc/group_event.dart';
+import 'package:secret_santa/features/groups/presentation/bloc/group_state.dart';
 import 'package:secret_santa/core/extensions/context_extension.dart';
 import 'package:secret_santa/core/utils/validators.dart';
 
 class ManuallyInvitePage extends StatefulWidget {
   final void Function(List<String> email)? onBack;
-  const ManuallyInvitePage({super.key, this.onBack});
+
+  /// Dla istniejącej grupy: jej id i ZAPISANY kod (pusty = stara grupa bez kodu).
+  /// Dla tworzenia nowej grupy (groupId == null) kod jest losowany lokalnie
+  /// i zapisywany dopiero przy tworzeniu grupy.
+  final String? groupId;
+  final String inviteCode;
+  const ManuallyInvitePage({
+    super.key,
+    this.onBack,
+    this.groupId,
+    this.inviteCode = '',
+  });
   @override
   State<ManuallyInvitePage> createState() => _ManuallyInvitePageState();
 }
@@ -32,7 +44,8 @@ class _ManuallyInvitePageState extends State<ManuallyInvitePage>
     super.initState();
     _tabController = TabController(length: 3, vsync: this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (context.read<GroupBloc>().state.inviteCode == null) {
+      if (widget.groupId == null &&
+          context.read<GroupBloc>().state.inviteCode == null) {
         context.read<GroupBloc>().add(const GenerateInviteCodeEvent());
       }
     });
@@ -46,8 +59,32 @@ class _ManuallyInvitePageState extends State<ManuallyInvitePage>
     super.dispose();
   }
 
+  bool get _isExisting => widget.groupId != null;
+
+  String _currentCode(GroupState state) {
+    if (!_isExisting) return state.inviteCode ?? '';
+    final g = state.group;
+    return (g != null && g.id == widget.groupId)
+        ? g.inviteCode
+        : widget.inviteCode;
+  }
+
+  Widget _noCode() => Padding(
+    padding: const EdgeInsets.all(24),
+    child: Center(
+      child: OutlinedButton.icon(
+        onPressed:
+            () => context.read<GroupBloc>().add(
+              GenerateGroupCodeEvent(groupId: widget.groupId!),
+            ),
+        icon: const Icon(Icons.tag_rounded, size: 18),
+        label: Text(context.loc.generateInviteCode),
+      ),
+    ),
+  );
+
   void _copyCode() async {
-    final code = context.read<GroupBloc>().state.inviteCode ?? '';
+    final code = _currentCode(context.read<GroupBloc>().state);
     await Clipboard.setData(ClipboardData(text: code));
     setState(() => _codeCopied = true);
     await Future.delayed(const Duration(seconds: 2));
@@ -55,7 +92,7 @@ class _ManuallyInvitePageState extends State<ManuallyInvitePage>
   }
 
   void _copyLink() async {
-    final code = context.read<GroupBloc>().state.inviteCode ?? '';
+    final code = _currentCode(context.read<GroupBloc>().state);
     final link = 'https://secretsanta.app/join/$code';
     await Clipboard.setData(ClipboardData(text: link));
     setState(() => _linkCopied = true);
@@ -240,7 +277,8 @@ class _ManuallyInvitePageState extends State<ManuallyInvitePage>
 
   Widget _buildCodeTab() {
     final colorScheme = Theme.of(context).colorScheme;
-    final code = context.watch<GroupBloc>().state.inviteCode ?? '------';
+    final code = _currentCode(context.watch<GroupBloc>().state);
+    if (_isExisting && code.isEmpty) return _noCode();
     return SingleChildScrollView(
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: Column(
@@ -285,12 +323,13 @@ class _ManuallyInvitePageState extends State<ManuallyInvitePage>
                   ),
                 ),
                 const SizedBox(height: 10),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  spacing: 4,
+                  runSpacing: 6,
                   children:
                       code.split('').map((char) {
                         return Container(
-                          margin: const EdgeInsets.symmetric(horizontal: 4),
                           width: 28,
                           height: 38,
                           decoration: BoxDecoration(
@@ -356,7 +395,8 @@ class _ManuallyInvitePageState extends State<ManuallyInvitePage>
 
   Widget _buildLinkTab() {
     final colorScheme = Theme.of(context).colorScheme;
-    final code = context.watch<GroupBloc>().state.inviteCode ?? '';
+    final code = _currentCode(context.watch<GroupBloc>().state);
+    if (_isExisting && code.isEmpty) return _noCode();
     final link = 'https://secretsanta.app/join/$code';
     return SingleChildScrollView(
       padding: const EdgeInsets.symmetric(horizontal: 20),

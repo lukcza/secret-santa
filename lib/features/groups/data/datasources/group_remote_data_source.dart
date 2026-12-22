@@ -4,7 +4,8 @@ import 'package:secret_santa/features/wishlist/data/models/wishlist_item_model.d
 abstract class GroupRemoteDataSource {
   Future<GroupModel> createGroup(GroupModel group);
   Future<List<GroupModel>> getUserGroups(String userId);
-  Future<void> joinGroup(String groupCode, String userId);
+  Future<void> joinGroup(String groupCode, String userId, {String? email});
+  Future<void> addInvitees(String groupId, List<String> emails);
   Future<void> leaveGroup(String groupCode, String userId);
   Future<GroupModel> getGroupById(String groupId);
   Future<GroupModel> getGroupByInviteCode(String groupCode);

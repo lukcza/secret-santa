@@ -13,6 +13,7 @@ import 'package:secret_santa/features/groups/domain/usecases/generate_group_code
 import 'package:secret_santa/features/groups/domain/usecases/join_group.dart';
 import 'package:secret_santa/features/groups/domain/usecases/leave_group.dart';
 import 'package:secret_santa/features/groups/domain/usecases/update_group.dart';
+import 'package:secret_santa/features/groups/domain/usecases/add_invitees.dart';
 import 'package:secret_santa/features/groups/domain/usecases/get_group_wishlist.dart';
 import 'package:secret_santa/features/groups/domain/usecases/add_wishlist_item.dart';
 import 'package:secret_santa/features/groups/domain/usecases/remove_wishlist_item.dart';
@@ -24,6 +25,7 @@ class GroupBloc extends Bloc<GroupEvent, GroupState> {
     required CreateGroup createGroup,
     required LeaveGroup leaveGroup,
     required UpdateGroup updateGroup,
+    required AddInvitees addInvitees,
     required GenerateGroupCode generateGroupCode,
     required GetGroupsParticipants getGroupsParticipants,
     required GetGroupWishlist getGroupWishlist,
@@ -263,7 +265,16 @@ class GroupBloc extends Bloc<GroupEvent, GroupState> {
     on<GenerateGroupCodeEvent>((event, emit) async {
       final result = await generateGroupCode(event.groupId);
       await result.fold<Future<void>>(
-        (failure) async => emit(state.copyWith(errorMessage: failure.message)),
+        (failure) async {
+          // Najpierw wyjście ze stanu error, by kolejna porażka też była widoczna.
+          emit(state.copyWith(status: GroupStatus.draft));
+          emit(
+            state.copyWith(
+              status: GroupStatus.error,
+              errorMessage: failure.message,
+            ),
+          );
+        },
         (_) async {
           // po sukcesie pobierz grupę z nowym kodem (widzi go tylko autor)
           final groupResult = await getGroupById(event.groupId);
@@ -286,7 +297,35 @@ class GroupBloc extends Bloc<GroupEvent, GroupState> {
         (group) => emit(state.copyWith(group: group)),
       );
     });
+    on<AddInviteesEvent>((event, emit) async {
+      if (event.emails.isEmpty) return;
+      final result = await addInvitees(event.groupId, event.emails);
+      await result.fold<Future<void>>(
+        (failure) async {
+          emit(state.copyWith(status: GroupStatus.draft));
+          emit(
+            state.copyWith(
+              status: GroupStatus.error,
+              errorMessage: failure.message,
+            ),
+          );
+        },
+        (_) async {
+          final groupResult = await getGroupById(event.groupId);
+          groupResult.fold(
+            (failure) => emit(state.copyWith(errorMessage: failure.message)),
+            (group) => emit(state.copyWith(group: group)),
+          );
+          final participants = await getGroupsParticipants(event.groupId);
+          participants.fold(
+            (_) {},
+            (list) => emit(state.copyWith(participants: list)),
+          );
+        },
+      );
+    });
     on<JoinGroupByInviteCodeEvent>((event, emit) async {
+      emit(state.copyWith(joinStatus: JoinGroupStatus.loading));
       final result = await joinGroup(event.groupCode);
       await result.fold<Future<void>>(
         (failure) async => emit(

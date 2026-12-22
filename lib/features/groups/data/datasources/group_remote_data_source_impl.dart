@@ -45,6 +45,10 @@ class GroupRemoteDataSourceImpl implements GroupRemoteDataSource {
         return created;
       } on FirebaseException catch (e) {
         if (!_isCollision(e)) rethrow;
+        // Odmowa = kolizja tylko wtedy, gdy zaproszenie o tym kodzie naprawdę istnieje;
+        // inaczej to realna odmowa reguł (np. reguły jeszcze niewdrożone) - zgłoś ją.
+        final taken = await _firestore.collection('invites').doc(code).get();
+        if (!taken.exists) rethrow;
         code = ''; // kolizja kodu - nowy kod, ta sama grupa
       }
     }
@@ -66,8 +70,12 @@ class GroupRemoteDataSourceImpl implements GroupRemoteDataSource {
   }
 
   Future<Map<String, dynamic>> _getInvite(String groupCode) async {
-    final code = GroupModel.normalizeInviteCode(groupCode);
-    if (code.isEmpty) {
+    // Wklejony link (https://.../join/KOD) -> ostatni segment ścieżki.
+    final raw =
+        groupCode.trim().split('/').where((p) => p.isNotEmpty).lastOrNull;
+    final code = GroupModel.normalizeInviteCode(raw ?? '');
+    // Walidacja przed doc(): kod to wyłącznie A-Z, 0-9 i '-'.
+    if (!RegExp(r'^[A-Z0-9-]+$').hasMatch(code)) {
       throw Exception('Group with provided code not found');
     }
     final invite = await _firestore.collection('invites').doc(code).get();
@@ -78,7 +86,11 @@ class GroupRemoteDataSourceImpl implements GroupRemoteDataSource {
   }
 
   @override
-  Future<void> joinGroup(String groupCode, String userId) async {
+  Future<void> joinGroup(
+    String groupCode,
+    String userId, {
+    String? email,
+  }) async {
     final invite = await _getInvite(groupCode);
     final groupId = invite['groupId'] as String;
     final groupRef = _firestore.collection('groups').doc(groupId);
@@ -100,12 +112,41 @@ class GroupRemoteDataSourceImpl implements GroupRemoteDataSource {
       'code': invite['code'],
       'uid': userId,
     });
-    batch.update(groupRef, {
-      if (!uids.contains(userId))
-        'participantsUIDs': FieldValue.arrayUnion([userId]),
-      'participants.$userId': 'confirmed',
-    });
+    final byEmail =
+        email != null &&
+        email.isNotEmpty &&
+        !uids.contains(userId) &&
+        uids.contains(email);
+    if (byEmail) {
+      // Zaproszony e-mailem: zastąp wpis e-mail jego UID (bez duplikatu).
+      batch.update(groupRef, {
+        'participantsUIDs': [...uids.where((u) => u != email), userId],
+        'participants': {
+          for (final e in statuses.entries)
+            if (e.key != email) e.key: e.value,
+          userId: 'confirmed',
+        },
+      });
+    } else {
+      batch.update(groupRef, {
+        if (!uids.contains(userId))
+          'participantsUIDs': FieldValue.arrayUnion([userId]),
+        'participants.$userId': 'confirmed',
+      });
+    }
     await batch.commit();
+  }
+
+  /// Dopisuje zaproszonych e-mailem polami (arrayUnion + `participants.mail`),
+  /// bez nadpisywania dokumentu - nie kasuje osób, które właśnie dołączyły.
+  @override
+  Future<void> addInvitees(String groupId, List<String> emails) async {
+    if (emails.isEmpty) return;
+    final groupRef = _firestore.collection('groups').doc(groupId);
+    await groupRef.update(<Object, Object?>{
+      'participantsUIDs': FieldValue.arrayUnion(emails),
+      for (final e in emails) FieldPath(['participants', e]): 'invited',
+    });
   }
 
   @override
@@ -161,6 +202,8 @@ class GroupRemoteDataSourceImpl implements GroupRemoteDataSource {
         return;
       } on FirebaseException catch (e) {
         if (!_isCollision(e)) rethrow;
+        final taken = await _firestore.collection('invites').doc(code).get();
+        if (!taken.exists) rethrow;
       }
     }
     throw Exception('Could not issue an invite code');
@@ -179,7 +222,10 @@ class GroupRemoteDataSourceImpl implements GroupRemoteDataSource {
       final secret = await groupRef.collection('secrets').doc('invite').get();
       final code = secret.data()?['code'] as String?;
       if (code != null) return group.copyWith(inviteCode: code);
-    } on FirebaseException catch (_) {}
+    } on FirebaseException catch (e) {
+      // Pomijamy tylko oczekiwaną odmowę (nie-autor); błąd sieci to nie „brak kodu".
+      if (e.code != 'permission-denied') rethrow;
+    }
     return group.copyWith(inviteCode: '');
   }
 

@@ -74,7 +74,11 @@ class GroupRepositoryImpl implements GroupRepository {
       if (userId == null) {
         return Left(ServerFailure('User not authenticated'));
       }
-      await _remoteDataSource.joinGroup(groupCode, userId);
+      await _remoteDataSource.joinGroup(
+        groupCode,
+        userId,
+        email: _firebaseAuth.currentUser?.email,
+      );
       return Right(null);
     } on FirebaseException catch (e) {
       return Left(ServerFailure(_firebaseMessage(e)));
@@ -156,6 +160,21 @@ class GroupRepositoryImpl implements GroupRepository {
       }
       await _remoteDataSource.updateGroup(GroupModel.fromEntity(group));
       return Right(null);
+    } catch (e) {
+      return Left(ServerFailure(e.toString()));
+    }
+  }
+
+  @override
+  Future<Either<Failure, void>> addInvitees(
+    String groupId,
+    List<String> emails,
+  ) async {
+    try {
+      await _remoteDataSource.addInvitees(groupId, emails);
+      return Right(null);
+    } on FirebaseException catch (e) {
+      return Left(ServerFailure(_firebaseMessage(e)));
     } catch (e) {
       return Left(ServerFailure(e.toString()));
     }
