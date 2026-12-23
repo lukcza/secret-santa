@@ -163,31 +163,60 @@ class GroupRemoteDataSourceImpl implements GroupRemoteDataSource {
     });
   }
 
-  /// Usuwa oczekujące zaproszenia na świeżo odczytanej grupie i rusza tylko
-  /// ich wpisy - nie kasuje osób, które dołączyły po otwarciu ekranu.
+  /// Removes pending invitations from a freshly read group and touches only
+  /// those entries - people who joined after the screen was opened stay.
+  /// The author is never pending (older groups stored them as `invited`).
   @override
   Future<void> removePendingInvitees(String groupId) async {
     final groupRef = _firestore.collection('groups').doc(groupId);
     await _firestore.runTransaction((tx) async {
       final data = (await tx.get(groupRef)).data() ?? {};
+      final authorUID = data['authorUID'];
+      bool isPending(String id, Object? status) =>
+          status == 'invited' && id != authorUID;
       final participants = Map<String, dynamic>.from(
         data['participants'] ?? const {},
       );
-      final invited =
-          participants.entries
-              .where((entry) => entry.value == 'invited')
-              .map((entry) => entry.key)
-              .toList();
-      if (invited.isEmpty) return;
-      participants.removeWhere((_, status) => status == 'invited');
+      final pending = [
+        for (final e in participants.entries)
+          if (isPending(e.key, e.value)) e.key,
+      ];
+      if (pending.isEmpty) return;
+      participants.removeWhere((id, status) => isPending(id, status));
+      // Whole-document set is safe: the transaction guarantees `data` is current.
       tx.set(groupRef, {
         ...data,
         'participantsUIDs': [
           for (final id in (data['participantsUIDs'] as List? ?? const []))
-            if (!invited.contains(id)) id,
+            if (!pending.contains(id)) id,
         ],
         'participants': participants,
       });
+    });
+  }
+
+  /// Saves the draw in a transaction: checks the CURRENT participants and
+  /// writes only `matches`. A stale draw (someone joined or left since it was
+  /// computed) is rejected instead of overwriting the group.
+  @override
+  Future<void> confirmDraw(String groupId, Map<String, String> matches) async {
+    final groupRef = _firestore.collection('groups').doc(groupId);
+    await _firestore.runTransaction((tx) async {
+      final data = (await tx.get(groupRef)).data();
+      if (data == null) throw Exception('Group not found');
+      final authorUID = data['authorUID'];
+      final statuses = Map<String, dynamic>.from(data['participants'] ?? {});
+      final expected = {
+        for (final id in (data['participantsUIDs'] as List? ?? const []))
+          if (statuses[id] != 'invited' || id == authorUID) id as String,
+      };
+      final drawn = {...matches.keys, ...matches.values};
+      if (expected.length != matches.length ||
+          !expected.containsAll(matches.keys) ||
+          !expected.containsAll(drawn)) {
+        throw Exception('The group changed while drawing. Please draw again.');
+      }
+      tx.update(groupRef, {'matches': matches});
     });
   }
 

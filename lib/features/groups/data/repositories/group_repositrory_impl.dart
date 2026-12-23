@@ -182,6 +182,19 @@ class GroupRepositoryImpl implements GroupRepository {
   }
 
   @override
+  Future<Either<Failure, void>> confirmDraw(
+    String groupId,
+    Map<String, String> matches,
+  ) async {
+    try {
+      await _remoteDataSource.confirmDraw(groupId, matches);
+      return Right(null);
+    } catch (e) {
+      return Left(ServerFailure(e.toString().replaceFirst('Exception: ', '')));
+    }
+  }
+
+  @override
   Future<Either<Failure, void>> addInvitees(
     String groupId,
     List<String> emails,

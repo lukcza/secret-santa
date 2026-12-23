@@ -14,6 +14,7 @@ import 'package:secret_santa/features/groups/domain/usecases/join_group.dart';
 import 'package:secret_santa/features/groups/domain/usecases/leave_group.dart';
 import 'package:secret_santa/features/groups/domain/usecases/update_group.dart';
 import 'package:secret_santa/features/groups/domain/usecases/add_invitees.dart';
+import 'package:secret_santa/features/groups/domain/usecases/confirm_draw.dart';
 import 'package:secret_santa/features/groups/domain/usecases/remove_pending_invitees.dart';
 import 'package:secret_santa/features/groups/domain/usecases/get_group_wishlist.dart';
 import 'package:secret_santa/features/groups/domain/usecases/add_wishlist_item.dart';
@@ -28,6 +29,7 @@ class GroupBloc extends Bloc<GroupEvent, GroupState> {
     required UpdateGroup updateGroup,
     required AddInvitees addInvitees,
     required RemovePendingInvitees removePendingInvitees,
+    required ConfirmDraw confirmDraw,
     required GenerateGroupCode generateGroupCode,
     required GetGroupsParticipants getGroupsParticipants,
     required GetGroupWishlist getGroupWishlist,
@@ -226,7 +228,7 @@ class GroupBloc extends Bloc<GroupEvent, GroupState> {
     });
     on<ConfirmDrawEvent>((event, emit) async {
       final updatedGroup = event.group.copyWith(matches: event.matches);
-      final result = await updateGroup(updatedGroup);
+      final result = await confirmDraw(event.group.id, event.matches);
       result.fold(
         (failure) {
           emit(

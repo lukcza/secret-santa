@@ -483,7 +483,8 @@ class _StartDrawingButtonState extends State<_StartDrawingButton>
     // Oczekujące zaproszenia (wpis = e-mail) nie biorą udziału w losowaniu.
     final invited = {
       for (final entry in group.participants.entries)
-        if (entry.value == UserStatus.invited) entry.key,
+        if (entry.value == UserStatus.invited && entry.key != group.authorUID)
+          entry.key,
     };
     final joinedUIDs =
         group.participantsUIDs.where((id) => !invited.contains(id)).toList();

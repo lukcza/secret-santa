@@ -222,7 +222,10 @@ class _ConfirmGroupPageState extends State<ConfirmGroupPage> {
                                           e.uid == ''
                                               ? e.email.trim().toLowerCase()
                                               : e.uid,
-                                          UserStatus.invited,
+                                          // The organizer is a member, not a pending invite.
+                                          e.uid == widget.authorUID
+                                              ? UserStatus.creator
+                                              : UserStatus.invited,
                                         ),
                                       ),
                                     ),

@@ -21,6 +21,7 @@ import 'package:secret_santa/features/groups/domain/usecases/join_group.dart';
 import 'package:secret_santa/features/groups/domain/usecases/leave_group.dart';
 import 'package:secret_santa/features/groups/domain/usecases/update_group.dart';
 import 'package:secret_santa/features/groups/domain/usecases/add_invitees.dart';
+import 'package:secret_santa/features/groups/domain/usecases/confirm_draw.dart';
 
 class FakeJoinGroup implements JoinGroup {
   @override
@@ -38,6 +39,27 @@ class FakeLeaveGroup implements LeaveGroup {
 }
 
 class _NoopAddInvitees implements AddInvitees {
+  @override
+  dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
+}
+
+class FakeConfirmDraw implements ConfirmDraw {
+  bool callCalled = false;
+  String? passedGroupId;
+  Map<String, String>? passedMatches;
+  Either<Failure, void> result = const Right(null);
+
+  @override
+  Future<Either<Failure, void>> call(
+    String groupId,
+    Map<String, String> matches,
+  ) async {
+    callCalled = true;
+    passedGroupId = groupId;
+    passedMatches = matches;
+    return result;
+  }
+
   @override
   dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
 }
@@ -98,6 +120,7 @@ void main() {
   late FakeCreateGroup fakeCreateGroup;
   late FakeLeaveGroup fakeLeaveGroup;
   late FakeUpdateGroup fakeUpdateGroup;
+  late FakeConfirmDraw fakeConfirmDraw;
   late FakeGenerateGroupCode fakeGenerateGroupCode;
   late FakeGetGroupsParticipants fakeGetGroupsParticipants;
   late GroupBloc groupBloc;
@@ -107,6 +130,7 @@ void main() {
     fakeCreateGroup = FakeCreateGroup();
     fakeLeaveGroup = FakeLeaveGroup();
     fakeUpdateGroup = FakeUpdateGroup();
+    fakeConfirmDraw = FakeConfirmDraw();
     fakeGenerateGroupCode = FakeGenerateGroupCode();
     fakeGetGroupsParticipants = FakeGetGroupsParticipants();
 
@@ -115,6 +139,7 @@ void main() {
       createGroup: fakeCreateGroup,
       leaveGroup: fakeLeaveGroup,
       updateGroup: fakeUpdateGroup,
+      confirmDraw: fakeConfirmDraw,
       addInvitees: _NoopAddInvitees(),
       removePendingInvitees: _NoopRemovePending(),
       generateGroupCode: fakeGenerateGroupCode,
@@ -231,8 +256,10 @@ void main() {
         ),
       );
 
-      expect(fakeUpdateGroup.callCalled, true);
-      expect(fakeUpdateGroup.passedGroup?.matches, matches);
+      expect(fakeConfirmDraw.callCalled, true);
+      expect(fakeConfirmDraw.passedGroupId, 'group_123');
+      expect(fakeConfirmDraw.passedMatches, matches);
+      expect(fakeUpdateGroup.callCalled, false);
     });
 
     test('should emit error state when UpdateGroup fails', () async {
@@ -259,7 +286,7 @@ void main() {
         "user_2": "user_3",
         "user_3": "user_1",
       };
-      fakeUpdateGroup.result = const Left(ServerFailure("DB Error"));
+      fakeConfirmDraw.result = const Left(ServerFailure("DB Error"));
 
       // act
       groupBloc.add(ConfirmDrawEvent(group: group, matches: matches));

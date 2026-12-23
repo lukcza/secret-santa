@@ -7,6 +7,7 @@ abstract class GroupRemoteDataSource {
   Future<void> joinGroup(String groupCode, String userId, {String? email});
   Future<void> addInvitees(String groupId, List<String> emails);
   Future<void> removePendingInvitees(String groupId);
+  Future<void> confirmDraw(String groupId, Map<String, String> matches);
   Future<void> leaveGroup(String groupCode, String userId);
   Future<GroupModel> getGroupById(String groupId, {String? currentUserId});
   Future<GroupModel> getGroupByInviteCode(String groupCode);

@@ -27,6 +27,7 @@ import 'package:secret_santa/features/groups/domain/usecases/get_groups_particip
 import 'package:secret_santa/features/groups/domain/usecases/join_group.dart';
 import 'package:secret_santa/features/groups/domain/usecases/leave_group.dart';
 import 'package:secret_santa/features/groups/domain/usecases/add_invitees.dart';
+import 'package:secret_santa/features/groups/domain/usecases/confirm_draw.dart';
 import 'package:secret_santa/features/groups/domain/usecases/remove_pending_invitees.dart';
 import 'package:secret_santa/features/groups/domain/usecases/add_wishlist_item.dart';
 import 'package:secret_santa/features/groups/domain/usecases/remove_wishlist_item.dart';
@@ -436,6 +437,72 @@ void main() {
       },
     );
 
+    test(
+      'removePendingInvitees keeps an organizer stored as invited',
+      () async {
+        final ref = await db.collection('groups').add({
+          ..._group(
+            participants: {
+              'org': UserStatus.invited,
+              'a@b.pl': UserStatus.invited,
+            },
+          ).toDocument(),
+        });
+        await ds.removePendingInvitees(ref.id);
+        final data = (await ref.get()).data()!;
+        expect(data['participantsUIDs'], ['org']);
+        expect((data['participants'] as Map).keys, ['org']);
+      },
+    );
+
+    test('removePendingInvitees keeps a guest who joined meanwhile', () async {
+      final g = await ds.createGroup(
+        _group(
+          participants: {
+            'org': UserStatus.invited,
+            'a@b.pl': UserStatus.invited,
+          },
+        ),
+      );
+      await ds.joinGroup(g.inviteCode, 'guest');
+      await ds.removePendingInvitees(g.id);
+      expect(await _uids(db, g.id), ['org', 'guest']);
+    });
+
+    test(
+      'confirmDraw writes only matches and keeps the group intact',
+      () async {
+        final g = await ds.createGroup(_group());
+        await ds.joinGroup(g.inviteCode, 'guest');
+        await ds.confirmDraw(g.id, {'org': 'guest', 'guest': 'org'});
+        final data = (await db.collection('groups').doc(g.id).get()).data()!;
+        expect(data['matches'], {'org': 'guest', 'guest': 'org'});
+        expect(data['participantsUIDs'], ['org', 'guest']);
+        expect(data['title'], 'Grupa');
+      },
+    );
+
+    test(
+      'confirmDraw from a stale snapshot is rejected, guest stays',
+      () async {
+        final g = await ds.createGroup(_group());
+        await ds.joinGroup(g.inviteCode, 'a');
+        // The organizer computed the draw for [org, a] ...
+        final staleMatches = {'org': 'a', 'a': 'org'};
+        // ... then another guest joined.
+        await ds.joinGroup(g.inviteCode, 'b');
+        await expectLater(
+          ds.confirmDraw(g.id, staleMatches),
+          throwsA(
+            predicate((e) => e.toString().contains('changed while drawing')),
+          ),
+        );
+        final data = (await db.collection('groups').doc(g.id).get()).data()!;
+        expect(data['participantsUIDs'], ['org', 'a', 'b']);
+        expect((data['matches'] as Map), isEmpty);
+      },
+    );
+
     test('Add more z pustą listą nic nie zapisuje', () async {
       final g = await ds.createGroup(_group());
       await ds.joinGroup(g.inviteCode, 'guest');
@@ -700,6 +767,56 @@ void main() {
         await tester.pump(const Duration(milliseconds: 300));
         expect(repo.pendingRemoved, ['g1']);
         expect(repo.updated, isEmpty);
+        // The refreshed state no longer contains the pending e-mail.
+        expect(bloc.state.group!.participantsUIDs, ['org', 'guest']);
+        expect(
+          bloc.state.group!.participants.keys,
+          isNot(contains('ala@example.com')),
+        );
+      },
+    );
+
+    testWidgets(
+      'organizer stored as invited counts as a member: org + guest is even',
+      (tester) async {
+        final repo = _FakeRepo();
+        final g = _group(
+          participants: {
+            'org': UserStatus.invited,
+            'guest': UserStatus.confirmed,
+          },
+        ).copyWith(id: 'g1', participantsUIDs: ['org', 'guest']);
+        repo.stored = g;
+        final bloc = await pumpAdmin(tester, repo, g);
+        bloc.add(const GetGroupEvent(groupId: 'g1'));
+        await tester.pump(const Duration(milliseconds: 100));
+        await tester.ensureVisible(find.textContaining('START'));
+        await tester.tap(find.textContaining('START'));
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(find.text('Yes'), findsNothing);
+        expect(find.byType(SnackBar), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'organizer stored as invited + two guests is three people: odd is rejected',
+      (tester) async {
+        final repo = _FakeRepo();
+        final g = _group(
+          participants: {
+            'org': UserStatus.invited,
+            'g1u': UserStatus.confirmed,
+            'g2u': UserStatus.confirmed,
+          },
+        ).copyWith(id: 'g1', participantsUIDs: ['org', 'g1u', 'g2u']);
+        repo.stored = g;
+        final bloc = await pumpAdmin(tester, repo, g);
+        bloc.add(const GetGroupEvent(groupId: 'g1'));
+        await tester.pump(const Duration(milliseconds: 100));
+        await tester.ensureVisible(find.textContaining('START'));
+        await tester.tap(find.textContaining('START'));
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(find.byType(SnackBar), findsOneWidget);
       },
     );
 
@@ -968,6 +1085,7 @@ GroupBloc _bloc(_FakeRepo r) => GroupBloc(
   createGroup: CreateGroup(r),
   leaveGroup: LeaveGroup(r),
   updateGroup: UpdateGroup(r),
+  confirmDraw: ConfirmDraw(r),
   addInvitees: AddInvitees(r),
   removePendingInvitees: RemovePendingInvitees(r),
   generateGroupCode: GenerateGroupCode(r),
@@ -1006,8 +1124,27 @@ class _FakeRepo implements GroupRepository {
   @override
   Future<Either<Failure, void>> removePendingInvitees(String id) async {
     pendingRemoved.add(id);
+    // Like the real data source: drop pending invites, never the author.
+    final g = stored;
+    if (g != null) {
+      bool pending(String uid) =>
+          g.participants[uid] == UserStatus.invited && uid != g.authorUID;
+      stored = g.copyWith(
+        participantsUIDs: g.participantsUIDs.where((u) => !pending(u)).toList(),
+        participants: {
+          for (final e in g.participants.entries)
+            if (!pending(e.key)) e.key: e.value,
+        },
+      );
+    }
     return Right(null);
   }
+
+  @override
+  Future<Either<Failure, void>> confirmDraw(
+    String id,
+    Map<String, String> m,
+  ) async => Right(null);
 
   GroupEntity? stored;
 
