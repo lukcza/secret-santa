@@ -1066,6 +1066,12 @@ abstract class AppLocalizations {
   /// **'Generate invite code'**
   String get generateInviteCode;
 
+  /// No description provided for @inviteCodeUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite code unavailable right now. Check your connection.'**
+  String get inviteCodeUnavailable;
+
   /// No description provided for @refreshInviteCode.
   ///
   /// In en, this message translates to:

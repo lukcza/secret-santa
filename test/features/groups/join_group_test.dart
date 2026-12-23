@@ -36,7 +36,10 @@ import 'package:secret_santa/features/groups/presentation/bloc/group_bloc.dart';
 import 'package:secret_santa/features/groups/presentation/bloc/group_event.dart';
 import 'package:secret_santa/features/groups/presentation/bloc/group_state.dart';
 import 'package:secret_santa/features/groups/presentation/pages/join/join_group_page.dart';
+import 'package:secret_santa/features/groups/presentation/pages/create/confirm_group_page.dart';
 import 'package:secret_santa/features/groups/presentation/pages/create/manually_invite_page.dart';
+// ignore: depend_on_referenced_packages
+import 'package:mock_exceptions/mock_exceptions.dart';
 import 'package:secret_santa/features/groups/presentation/pages/details/details_group_admin.dart';
 import 'package:secret_santa/features/groups/presentation/widgets/group_found_modal.dart';
 import 'package:secret_santa/features/groups/presentation/widgets/invite_card.dart';
@@ -503,6 +506,32 @@ void main() {
       },
     );
 
+    test(
+      'getGroupById: group loads when the secret read fails (unavailable), code marked unavailable',
+      () async {
+        final g = await ds.createGroup(_group());
+        final secret = db
+            .collection('groups')
+            .doc(g.id)
+            .collection('secrets')
+            .doc('invite');
+        whenCalling(Invocation.method(#get, null))
+            .on(secret)
+            .thenThrow(
+              FirebaseException(plugin: 'cloud_firestore', code: 'unavailable'),
+            );
+        final loaded = await ds.getGroupById(g.id);
+        expect(loaded.id, g.id);
+        expect(loaded.inviteCode, '');
+        expect(loaded.inviteCodeUnavailable, isTrue);
+        // A group without a code and a readable secret is NOT "unavailable".
+        final legacy = await db.collection('groups').add(_group().toDocument());
+        final legacyLoaded = await ds.getGroupById(legacy.id);
+        expect(legacyLoaded.inviteCode, '');
+        expect(legacyLoaded.inviteCodeUnavailable, isFalse);
+      },
+    );
+
     test('Add more z pustą listą nic nie zapisuje', () async {
       final g = await ds.createGroup(_group());
       await ds.joinGroup(g.inviteCode, 'guest');
@@ -820,6 +849,21 @@ void main() {
       },
     );
 
+    testWidgets('unavailable code does not offer to generate a new one', (
+      tester,
+    ) async {
+      final repo = _FakeRepo();
+      final g = _group(
+        inviteCode: '',
+      ).copyWith(id: 'g1', inviteCodeUnavailable: true);
+      await pumpAdmin(tester, repo, g);
+      expect(find.text('Generate invite code'), findsNothing);
+      expect(
+        find.text('Invite code unavailable right now. Check your connection.'),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('nieudane generowanie kodu pokazuje SnackBar', (tester) async {
       final repo = _FakeRepo(failGenerate: true);
       final g = _group(inviteCode: '').copyWith(id: 'g1');
@@ -915,6 +959,83 @@ void main() {
         expect(find.textContaining('GROUP'), findsNothing);
       },
     );
+  });
+
+  group('ConfirmGroupPage', () {
+    Future<_FakeRepo> pumpConfirm(
+      WidgetTester tester,
+      List<UserEntity> people,
+    ) async {
+      tester.view.physicalSize = const Size(800, 2400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final prev = FlutterError.onError;
+      FlutterError.onError = (d) {
+        if (!d.exceptionAsString().contains('overflowed')) prev?.call(d);
+      };
+      addTearDown(() => FlutterError.onError = prev);
+      final repo = _FakeRepo(failCreate: true);
+      final bloc = _bloc(repo);
+      addTearDown(bloc.close);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: BlocProvider.value(
+            value: bloc,
+            child: ConfirmGroupPage(
+              groupName: 'G',
+              budget: 20,
+              date: DateTime(2026, 12, 24),
+              participants: people,
+              authorUID: 'org',
+              currency: 'PLN',
+            ),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+      return repo;
+    }
+
+    void confirm(WidgetTester tester) {
+      tester
+          .widget<ElevatedButton>(find.bySubtype<ElevatedButton>().last)
+          .onPressed!();
+    }
+
+    testWidgets(
+      'the same e-mail twice (also in different case) is saved once',
+      (tester) async {
+        final repo = await pumpConfirm(tester, [
+          const UserEntity(uid: 'org', email: 'org@x.pl'),
+          const UserEntity(uid: '', email: 'A@x.pl'),
+          const UserEntity(uid: '', email: 'a@x.pl'),
+        ]);
+        confirm(tester);
+        await tester.pump(const Duration(milliseconds: 50));
+        final g = repo.created.single;
+        expect(g.participantsUIDs, ['org', 'a@x.pl']);
+        expect(g.participants.keys.toList(), ['org', 'a@x.pl']);
+        expect(g.participants['org'], UserStatus.creator);
+      },
+    );
+
+    testWidgets('an invitee removed on the review page is not saved', (
+      tester,
+    ) async {
+      final repo = await pumpConfirm(tester, [
+        const UserEntity(uid: 'org', email: 'org@x.pl'),
+        const UserEntity(uid: '', email: 'bob@x.pl'),
+        const UserEntity(uid: '', email: 'ann@x.pl'),
+      ]);
+      // Remove bob (first delete button belongs to the first removable row).
+      await tester.tap(find.byIcon(Icons.delete_outline).first);
+      await tester.pump(const Duration(milliseconds: 50));
+      confirm(tester);
+      await tester.pump(const Duration(milliseconds: 50));
+      final g = repo.created.single;
+      expect(g.participantsUIDs, ['org', 'ann@x.pl']);
+      expect(g.participants.keys, isNot(contains('bob@x.pl')));
+    });
   });
 
   group('InviteCard: dostępność', () {
@@ -1112,10 +1233,12 @@ class _FakeRepo implements GroupRepository {
     this.failFetch = false,
     this.failJoin = false,
     this.failGenerate = false,
+    this.failCreate = false,
     this.failGetById = false,
   });
   final bool failJoin;
   final bool failGenerate;
+  final bool failCreate;
   final bool failGetById;
   final invitees = <List<String>>[];
   final updated = <GroupEntity>[];
@@ -1207,6 +1330,8 @@ class _FakeRepo implements GroupRepository {
   @override
   Future<Either<Failure, GroupEntity>> createGroup(GroupEntity g) async {
     created.add(g);
+    // Failing keeps ConfirmGroupPage from navigating to the details page in tests.
+    if (failCreate) return Left(ServerFailure('create failed'));
     return Right(g.copyWith(id: 'g${created.length}'));
   }
 

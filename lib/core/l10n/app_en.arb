@@ -162,6 +162,7 @@
     "startDrawing": "Start Drawing",
     "inviteCodeLabel": "Invite Code",
     "generateInviteCode": "Generate invite code",
+    "inviteCodeUnavailable": "Invite code unavailable right now. Check your connection.",
     "refreshInviteCode": "Issue a new code (the old one stops working)",
     "manage": "Manage",
     "noParticipants": "No participants",

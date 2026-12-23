@@ -16,11 +16,13 @@ class ManuallyInvitePage extends StatefulWidget {
   /// i zapisywany dopiero przy tworzeniu grupy.
   final String? groupId;
   final String inviteCode;
+  final bool codeUnavailable;
   const ManuallyInvitePage({
     super.key,
     this.onBack,
     this.groupId,
     this.inviteCode = '',
+    this.codeUnavailable = false,
   });
   @override
   State<ManuallyInvitePage> createState() => _ManuallyInvitePageState();
@@ -72,14 +74,17 @@ class _ManuallyInvitePageState extends State<ManuallyInvitePage>
   Widget _noCode() => Padding(
     padding: const EdgeInsets.all(24),
     child: Center(
-      child: OutlinedButton.icon(
-        onPressed:
-            () => context.read<GroupBloc>().add(
-              GenerateGroupCodeEvent(groupId: widget.groupId!),
-            ),
-        icon: const Icon(Icons.tag_rounded, size: 18),
-        label: Text(context.loc.generateInviteCode),
-      ),
+      child:
+          widget.codeUnavailable
+              ? Text(context.loc.inviteCodeUnavailable)
+              : OutlinedButton.icon(
+                onPressed:
+                    () => context.read<GroupBloc>().add(
+                      GenerateGroupCodeEvent(groupId: widget.groupId!),
+                    ),
+                icon: const Icon(Icons.tag_rounded, size: 18),
+                label: Text(context.loc.generateInviteCode),
+              ),
     ),
   );
 

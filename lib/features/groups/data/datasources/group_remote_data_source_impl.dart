@@ -301,8 +301,12 @@ class GroupRemoteDataSourceImpl implements GroupRemoteDataSource {
       final code = secret.data()?['code'] as String?;
       if (code != null) return group.copyWith(inviteCode: code);
     } on FirebaseException catch (e) {
-      // Pomijamy tylko oczekiwaną odmowę (nie-autor); błąd sieci to nie „brak kodu".
-      if (e.code != 'permission-denied') rethrow;
+      // Expected denial (not the author) means "no code". Any other failure
+      // (offline, unavailable...) must not hide the group nor look like a
+      // missing code, so the group loads with the code marked unavailable.
+      if (e.code != 'permission-denied') {
+        return group.copyWith(inviteCode: '', inviteCodeUnavailable: true);
+      }
     }
     return group.copyWith(inviteCode: '');
   }

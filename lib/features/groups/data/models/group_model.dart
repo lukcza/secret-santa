@@ -21,6 +21,7 @@ class GroupModel extends GroupEntity {
     required super.state,
     super.excludedPairs,
     super.matches,
+    super.inviteCodeUnavailable,
   });
   factory GroupModel.fromEntity(GroupEntity entity) {
     return GroupModel(
@@ -38,6 +39,7 @@ class GroupModel extends GroupEntity {
       state: entity.state,
       excludedPairs: entity.excludedPairs,
       matches: entity.matches,
+      inviteCodeUnavailable: entity.inviteCodeUnavailable,
     );
   }
   factory GroupModel.fromSnapshot(DocumentSnapshot doc) {
@@ -145,6 +147,7 @@ class GroupModel extends GroupEntity {
     GroupStatus? state,
     Map<String, List<String>>? excludedPairs,
     Map<String, String>? matches,
+    bool? inviteCodeUnavailable,
   }) {
     return GroupModel(
       id: id ?? this.id,
@@ -161,6 +164,8 @@ class GroupModel extends GroupEntity {
       state: state ?? this.state,
       excludedPairs: excludedPairs ?? this.excludedPairs,
       matches: matches ?? this.matches,
+      inviteCodeUnavailable:
+          inviteCodeUnavailable ?? this.inviteCodeUnavailable,
     );
   }
 }

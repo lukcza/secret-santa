@@ -82,6 +82,7 @@ class _DetailsGroupAdminState extends State<DetailsGroupAdmin> {
                     child: ManuallyInvitePage(
                       groupId: current.id,
                       inviteCode: current.inviteCode,
+                      codeUnavailable: current.inviteCodeUnavailable,
                       onBack: _onBack(current.id),
                     ),
                   ),
@@ -151,6 +152,7 @@ class _DetailsGroupAdminState extends State<DetailsGroupAdmin> {
           const SizedBox(height: 12),
           InviteCard(
             inviteCode: group.inviteCode,
+            codeUnavailable: group.inviteCodeUnavailable,
             onGenerate:
                 widget.canManageInvite
                     ? () => context.read<GroupBloc>().add(

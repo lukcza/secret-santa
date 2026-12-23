@@ -18,6 +18,10 @@ class GroupEntity extends Equatable {
   final String inviteCode;
   final GroupStatus state;
 
+  /// True when the organizer's invite secret could not be read (e.g. offline),
+  /// as opposed to a legacy group that really has no code.
+  final bool inviteCodeUnavailable;
+
   const GroupEntity({
     required this.id,
     required this.title,
@@ -33,6 +37,7 @@ class GroupEntity extends Equatable {
     required this.state,
     this.excludedPairs = const {},
     this.matches = const {},
+    this.inviteCodeUnavailable = false,
   });
 
   @override
@@ -51,6 +56,7 @@ class GroupEntity extends Equatable {
     state,
     excludedPairs,
     matches,
+    inviteCodeUnavailable,
   ];
 
   GroupEntity copyWith({
@@ -68,6 +74,7 @@ class GroupEntity extends Equatable {
     GroupStatus? state,
     Map<String, List<String>>? excludedPairs,
     Map<String, String>? matches,
+    bool? inviteCodeUnavailable,
   }) {
     return GroupEntity(
       id: id ?? this.id,
@@ -84,6 +91,8 @@ class GroupEntity extends Equatable {
       state: state ?? this.state,
       excludedPairs: excludedPairs ?? this.excludedPairs,
       matches: matches ?? this.matches,
+      inviteCodeUnavailable:
+          inviteCodeUnavailable ?? this.inviteCodeUnavailable,
     );
   }
 }

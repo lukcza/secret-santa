@@ -510,6 +510,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get generateInviteCode => 'Generate invite code';
 
   @override
+  String get inviteCodeUnavailable =>
+      'Invite code unavailable right now. Check your connection.';
+
+  @override
   String get refreshInviteCode =>
       'Issue a new code (the old one stops working)';
 

@@ -4,7 +4,15 @@ import 'package:secret_santa/core/extensions/context_extension.dart';
 import 'package:secret_santa/core/theme/app_theme.dart';
 
 class InviteCard extends StatefulWidget {
-  const InviteCard({super.key, required this.inviteCode, this.onGenerate});
+  const InviteCard({
+    super.key,
+    required this.inviteCode,
+    this.onGenerate,
+    this.codeUnavailable = false,
+  });
+
+  /// The code could not be read (e.g. offline): do not offer to generate a new one.
+  final bool codeUnavailable;
 
   final String inviteCode;
 
@@ -39,6 +47,9 @@ class _InviteCardState extends State<InviteCard> {
     if (widget.inviteCode.isEmpty) {
       // Stara grupa bez kodu w sekrecie: organizator może go wydać, reszta nic nie widzi.
       if (widget.onGenerate == null) return const SizedBox.shrink();
+      if (widget.codeUnavailable) {
+        return Text(context.loc.inviteCodeUnavailable);
+      }
       return SizedBox(
         width: double.infinity,
         child: OutlinedButton.icon(

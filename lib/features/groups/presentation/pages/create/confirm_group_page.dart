@@ -51,6 +51,15 @@ class _ConfirmGroupPageState extends State<ConfirmGroupPage> {
     _participants = List.from(widget.participants);
   }
 
+  /// Member ids built from the CURRENT (edited) list: e-mail invitees are
+  /// lower-cased, and duplicates (also differing in case) are dropped so
+  /// `participants` and `participantsUIDs` always agree.
+  List<String> _memberIds() =>
+      _participants
+          .map((e) => e.uid == '' ? e.email.trim().toLowerCase() : e.uid)
+          .toSet()
+          .toList();
+
   void _removeParticipant(int index) {
     setState(() {
       _participants.removeAt(index);
@@ -216,30 +225,15 @@ class _ConfirmGroupPageState extends State<ConfirmGroupPage> {
                                     authorUID: widget.authorUID,
                                     id: '',
                                     title: widget.groupName,
-                                    participants: Map.fromEntries(
-                                      widget.participants.map(
-                                        (e) => MapEntry(
-                                          e.uid == ''
-                                              ? e.email.trim().toLowerCase()
-                                              : e.uid,
-                                          // The organizer is a member, not a pending invite.
-                                          e.uid == widget.authorUID
-                                              ? UserStatus.creator
-                                              : UserStatus.invited,
-                                        ),
-                                      ),
-                                    ),
-                                    participantsUIDs:
-                                        widget.participants
-                                            .map(
-                                              (e) =>
-                                                  e.uid == ''
-                                                      ? e.email
-                                                          .trim()
-                                                          .toLowerCase()
-                                                      : e.uid,
-                                            )
-                                            .toList(),
+                                    participants: {
+                                      for (final id in _memberIds())
+                                        id:
+                                            // The organizer is a member, not a pending invite.
+                                            id == widget.authorUID
+                                                ? UserStatus.creator
+                                                : UserStatus.invited,
+                                    },
+                                    participantsUIDs: _memberIds(),
                                     budgetLimit: widget.budget,
                                     currency: widget.currency,
                                     eventDate: widget.date,
