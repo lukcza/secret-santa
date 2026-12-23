@@ -55,10 +55,11 @@ class _ConfirmGroupPageState extends State<ConfirmGroupPage> {
   /// lower-cased, and duplicates (also differing in case) are dropped so
   /// `participants` and `participantsUIDs` always agree.
   List<String> _memberIds() =>
-      _participants
-          .map((e) => e.uid == '' ? e.email.trim().toLowerCase() : e.uid)
-          .toSet()
-          .toList();
+      {
+        widget.authorUID,
+        for (final person in _participants)
+          person.uid.isEmpty ? person.email.trim().toLowerCase() : person.uid,
+      }.toList();
 
   void _removeParticipant(int index) {
     setState(() {
@@ -219,6 +220,7 @@ class _ConfirmGroupPageState extends State<ConfirmGroupPage> {
                           width: double.infinity,
                           child: ElevatedButton.icon(
                             onPressed: () {
+                              final memberIds = _memberIds();
                               context.read<GroupBloc>().add(
                                 CreateGroupEvent(
                                   group: GroupEntity(
@@ -226,14 +228,14 @@ class _ConfirmGroupPageState extends State<ConfirmGroupPage> {
                                     id: '',
                                     title: widget.groupName,
                                     participants: {
-                                      for (final id in _memberIds())
+                                      for (final id in memberIds)
                                         id:
                                             // The organizer is a member, not a pending invite.
                                             id == widget.authorUID
                                                 ? UserStatus.creator
                                                 : UserStatus.invited,
                                     },
-                                    participantsUIDs: _memberIds(),
+                                    participantsUIDs: memberIds,
                                     budgetLimit: widget.budget,
                                     currency: widget.currency,
                                     eventDate: widget.date,

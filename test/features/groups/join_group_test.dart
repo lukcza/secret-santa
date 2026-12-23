@@ -716,6 +716,29 @@ void main() {
         expect(find.text('R'), findsWidgets); // nowy kod ROTATED1 widoczny
       },
     );
+
+    testWidgets('otwarty arkusz aktualizuje stan dostępności kodu', (
+      tester,
+    ) async {
+      final repo = _FakeRepo();
+      final bloc = _bloc(repo);
+      addTearDown(bloc.close);
+      await pumpPage(
+        tester,
+        bloc,
+        const ManuallyInvitePage(groupId: 'g1', inviteCode: 'SAVEDCODE234'),
+      );
+      repo.stored = _group(
+        inviteCode: '',
+      ).copyWith(id: 'g1', inviteCodeUnavailable: true);
+      bloc.add(const GetGroupEvent(groupId: 'g1'));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.text('Generate invite code'), findsNothing);
+      expect(
+        find.text('Invite code unavailable right now. Check your connection.'),
+        findsOneWidget,
+      );
+    });
   });
 
   group('DetailsGroupAdmin', () {
@@ -1006,7 +1029,6 @@ void main() {
       'the same e-mail twice (also in different case) is saved once',
       (tester) async {
         final repo = await pumpConfirm(tester, [
-          const UserEntity(uid: 'org', email: 'org@x.pl'),
           const UserEntity(uid: '', email: 'A@x.pl'),
           const UserEntity(uid: '', email: 'a@x.pl'),
         ]);
