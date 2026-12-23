@@ -99,6 +99,7 @@ class _LoginPageState extends State<LoginPage> {
                     return AuthButton(
                       onPressed: () => onPressedLoginButton(context),
                       buttonText: context.loc.loginButton,
+                      backgroundColor: Colors.purple,
                     );
                   },
                 ),
