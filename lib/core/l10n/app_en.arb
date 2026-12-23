@@ -1,5 +1,6 @@
 {
     "loginTitle": "Ho ho ho! Who are you?",
+    "loginGreeting": "Wesołych Świąt!",
     "emailLabel": "Email Address",
     "passwordLabel": "Password",
     "loginButton": "login",

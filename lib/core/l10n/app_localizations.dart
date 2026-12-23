@@ -100,6 +100,12 @@ abstract class AppLocalizations {
   /// **'Ho ho ho! Who are you?'**
   String get loginTitle;
 
+  /// No description provided for @loginGreeting.
+  ///
+  /// In en, this message translates to:
+  /// **'Wesołych Świąt!'**
+  String get loginGreeting;
+
   /// No description provided for @emailLabel.
   ///
   /// In en, this message translates to:
