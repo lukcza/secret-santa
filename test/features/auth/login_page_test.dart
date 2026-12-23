@@ -31,7 +31,7 @@ class _FakeGetCurrent implements GetCurrentUser {
 }
 
 void main() {
-  testWidgets('LoginPage: zielony przycisk i dopisek pod tytułem', (
+  testWidgets('LoginPage: fioletowy przycisk logowania, bez dopisku', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(800, 1600);
@@ -63,13 +63,9 @@ void main() {
     );
     await tester.pump();
 
-    expect(find.text('Wesołych Świąt!'), findsOneWidget);
+    expect(find.text('Wesołych Świąt!'), findsNothing);
 
     final button = tester.widget<ElevatedButton>(find.byType(ElevatedButton));
-    expect(button.style?.backgroundColor?.resolve({}), Colors.green);
-
-    final title = tester.getTopLeft(find.text('Ho ho ho! Who are you?')).dy;
-    final greeting = tester.getTopLeft(find.text('Wesołych Świąt!')).dy;
-    expect(greeting, greaterThan(title));
+    expect(button.style?.backgroundColor?.resolve({}), Colors.purple);
   });
 }

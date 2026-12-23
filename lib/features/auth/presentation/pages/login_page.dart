@@ -72,10 +72,6 @@ class _LoginPageState extends State<LoginPage> {
                     ),
                   ),
                 ),
-                Text(
-                  context.loc.loginGreeting,
-                  style: Theme.of(context).textTheme.bodyMedium,
-                ),
                 LoginForm(
                   emailController: _emailController,
                   passwordController: _passwordController,
@@ -103,7 +99,7 @@ class _LoginPageState extends State<LoginPage> {
                     return AuthButton(
                       onPressed: () => onPressedLoginButton(context),
                       buttonText: context.loc.loginButton,
-                      backgroundColor: Colors.green,
+                      backgroundColor: Colors.purple,
                     );
                   },
                 ),

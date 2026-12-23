@@ -12,9 +12,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get loginTitle => 'Ho ho ho! Who are you?';
 
   @override
-  String get loginGreeting => 'Wesołych Świąt!';
-
-  @override
   String get emailLabel => 'Email Address';
 
   @override
