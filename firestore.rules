@@ -35,6 +35,7 @@ service cloud.firestore {
       // Dołączenie z zaproszeniem (dowód: joins/{uid} zapisany w tym samym batchu).
       function isInvitedJoin() {
         let uid = request.auth.uid;
+        let email = request.auth.token.get('email', '').lower();
         let before = resource.data;
         let after = request.resource.data;
         let joinPath = /databases/$(database)/documents/groups/$(groupId)/joins/$(uid);
@@ -62,12 +63,13 @@ service cloud.firestore {
               && after.participants.diff(before.participants).affectedKeys().hasOnly([uid]))
             // zaproszony e-mailem: jego wpis (e-mail z tokena) zostaje zastąpiony jego UID
             || (!(uid in before.participantsUIDs)
-              && request.auth.token.get('email', '') != ''
-              && request.auth.token.email in before.participantsUIDs
-              && before.participants[request.auth.token.email] == 'invited'
-              && after.participantsUIDs == before.participantsUIDs.removeAll([request.auth.token.email]).concat([uid])
-              && !(request.auth.token.email in after.participants)
-              && after.participants.diff(before.participants).affectedKeys().hasOnly([uid, request.auth.token.email]))
+              && request.auth.token.get('email_verified', false) == true
+              && email != ''
+              && email in before.participantsUIDs
+              && before.participants[email] == 'invited'
+              && after.participantsUIDs == before.participantsUIDs.removeAll([email]).concat([uid])
+              && !(email in after.participants)
+              && after.participants.diff(before.participants).affectedKeys().hasOnly([uid, email]))
           );
       }
 

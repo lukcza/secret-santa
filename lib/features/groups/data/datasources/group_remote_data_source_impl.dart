@@ -22,6 +22,8 @@ class GroupRemoteDataSourceImpl implements GroupRemoteDataSource {
   static bool _isCollision(FirebaseException e) =>
       e.code == 'permission-denied';
 
+  static String _normalizeEmail(String email) => email.trim().toLowerCase();
+
   /// Tworzy grupę, zaproszenie i sekret autora JEDNYM atomowym batchem
   /// (id grupy wygenerowane z góry). Kolizja kodu = odmowa reguł (dokument
   /// zaproszenia już istnieje) - nic nie zostało zapisane, więc ponawiamy cały
@@ -94,58 +96,98 @@ class GroupRemoteDataSourceImpl implements GroupRemoteDataSource {
     final invite = await _getInvite(groupCode);
     final groupId = invite['groupId'] as String;
     final groupRef = _firestore.collection('groups').doc(groupId);
-    final groupDoc = await groupRef.get();
-    if (!groupDoc.exists) {
-      throw Exception('Group with provided code not found');
-    }
-    final data = groupDoc.data()!;
-    final uids = List<String>.from(data['participantsUIDs'] ?? const []);
-    final statuses = Map<String, dynamic>.from(
-      data['participants'] ?? const {},
-    );
-    // Powtórne dołączenie: nic nie zapisujemy (bez duplikatu).
-    if (uids.contains(userId) && statuses[userId] == 'confirmed') return;
+    final normalizedEmail = email == null ? null : _normalizeEmail(email);
 
-    final batch = _firestore.batch();
-    // Dowód zaproszenia i członkostwo w jednym atomowym batchu (reguły sprawdzają getAfter).
-    batch.set(groupRef.collection('joins').doc(userId), {
-      'code': invite['code'],
-      'uid': userId,
+    await _firestore.runTransaction((tx) async {
+      final groupDoc = await tx.get(groupRef);
+      if (!groupDoc.exists) {
+        throw Exception('Group with provided code not found');
+      }
+      final data = groupDoc.data()!;
+      final uids = List<String>.from(data['participantsUIDs'] ?? const []);
+      final statuses = Map<String, dynamic>.from(
+        data['participants'] ?? const {},
+      );
+      final status = statuses[userId];
+      if (uids.contains(userId) &&
+          (status == 'confirmed' || status == 'creator')) {
+        return;
+      }
+
+      // Dowód zaproszenia i członkostwo w jednej transakcji (reguły sprawdzają getAfter).
+      tx.set(groupRef.collection('joins').doc(userId), {
+        'code': invite['code'],
+        'uid': userId,
+      });
+      final byEmail =
+          normalizedEmail != null &&
+          normalizedEmail.isNotEmpty &&
+          !uids.contains(userId) &&
+          uids.contains(normalizedEmail) &&
+          statuses[normalizedEmail] == 'invited';
+      if (byEmail) {
+        // Zaproszony e-mailem: zastąp wpis e-mail jego UID (bez duplikatu).
+        tx.set(groupRef, {
+          ...data,
+          'participantsUIDs': [
+            ...uids.where((u) => u != normalizedEmail),
+            userId,
+          ],
+          'participants': {
+            for (final entry in statuses.entries)
+              if (entry.key != normalizedEmail) entry.key: entry.value,
+            userId: 'confirmed',
+          },
+        });
+      } else {
+        tx.update(groupRef, {
+          if (!uids.contains(userId))
+            'participantsUIDs': FieldValue.arrayUnion([userId]),
+          'participants.$userId': 'confirmed',
+        });
+      }
     });
-    final byEmail =
-        email != null &&
-        email.isNotEmpty &&
-        !uids.contains(userId) &&
-        uids.contains(email);
-    if (byEmail) {
-      // Zaproszony e-mailem: zastąp wpis e-mail jego UID (bez duplikatu).
-      batch.update(groupRef, {
-        'participantsUIDs': [...uids.where((u) => u != email), userId],
-        'participants': {
-          for (final e in statuses.entries)
-            if (e.key != email) e.key: e.value,
-          userId: 'confirmed',
-        },
-      });
-    } else {
-      batch.update(groupRef, {
-        if (!uids.contains(userId))
-          'participantsUIDs': FieldValue.arrayUnion([userId]),
-        'participants.$userId': 'confirmed',
-      });
-    }
-    await batch.commit();
   }
 
   /// Dopisuje zaproszonych e-mailem polami (arrayUnion + `participants.mail`),
   /// bez nadpisywania dokumentu - nie kasuje osób, które właśnie dołączyły.
   @override
   Future<void> addInvitees(String groupId, List<String> emails) async {
-    if (emails.isEmpty) return;
+    final normalized =
+        emails.map(_normalizeEmail).where((e) => e.isNotEmpty).toSet().toList();
+    if (normalized.isEmpty) return;
     final groupRef = _firestore.collection('groups').doc(groupId);
     await groupRef.update(<Object, Object?>{
-      'participantsUIDs': FieldValue.arrayUnion(emails),
-      for (final e in emails) FieldPath(['participants', e]): 'invited',
+      'participantsUIDs': FieldValue.arrayUnion(normalized),
+      for (final e in normalized) FieldPath(['participants', e]): 'invited',
+    });
+  }
+
+  /// Usuwa oczekujące zaproszenia na świeżo odczytanej grupie i rusza tylko
+  /// ich wpisy - nie kasuje osób, które dołączyły po otwarciu ekranu.
+  @override
+  Future<void> removePendingInvitees(String groupId) async {
+    final groupRef = _firestore.collection('groups').doc(groupId);
+    await _firestore.runTransaction((tx) async {
+      final data = (await tx.get(groupRef)).data() ?? {};
+      final participants = Map<String, dynamic>.from(
+        data['participants'] ?? const {},
+      );
+      final invited =
+          participants.entries
+              .where((entry) => entry.value == 'invited')
+              .map((entry) => entry.key)
+              .toList();
+      if (invited.isEmpty) return;
+      participants.removeWhere((_, status) => status == 'invited');
+      tx.set(groupRef, {
+        ...data,
+        'participantsUIDs': [
+          for (final id in (data['participantsUIDs'] as List? ?? const []))
+            if (!invited.contains(id)) id,
+        ],
+        'participants': participants,
+      });
     });
   }
 
@@ -210,13 +252,20 @@ class GroupRemoteDataSourceImpl implements GroupRemoteDataSource {
   }
 
   @override
-  Future<GroupModel> getGroupById(String groupId) async {
+  Future<GroupModel> getGroupById(
+    String groupId, {
+    String? currentUserId,
+  }) async {
     final groupRef = _firestore.collection('groups').doc(groupId);
     final groupDoc = await groupRef.get();
     if (!groupDoc.exists) {
       throw Exception('Group not found');
     }
     final group = GroupModel.fromSnapshot(groupDoc);
+    // Nie-autor nigdy nie widzi sekretu zaproszenia (unika niepotrzebnego odczytu offline/permission-denied).
+    if (currentUserId != null && group.authorUID != currentUserId) {
+      return group.copyWith(inviteCode: '');
+    }
     // Kod widzi tylko autor (reguły); dla pozostałych odczyt jest odrzucany.
     try {
       final secret = await groupRef.collection('secrets').doc('invite').get();

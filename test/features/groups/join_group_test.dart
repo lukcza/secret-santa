@@ -27,6 +27,7 @@ import 'package:secret_santa/features/groups/domain/usecases/get_groups_particip
 import 'package:secret_santa/features/groups/domain/usecases/join_group.dart';
 import 'package:secret_santa/features/groups/domain/usecases/leave_group.dart';
 import 'package:secret_santa/features/groups/domain/usecases/add_invitees.dart';
+import 'package:secret_santa/features/groups/domain/usecases/remove_pending_invitees.dart';
 import 'package:secret_santa/features/groups/domain/usecases/add_wishlist_item.dart';
 import 'package:secret_santa/features/groups/domain/usecases/remove_wishlist_item.dart';
 import 'package:secret_santa/features/groups/domain/usecases/update_group.dart';
@@ -45,6 +46,8 @@ class _FakeUser implements User {
   final String uid;
   @override
   String? get email => null;
+  @override
+  bool get emailVerified => false;
   @override
   dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
 }
@@ -163,6 +166,37 @@ void main() {
       expect(await _uids(db, g.id), ['org', 'guest']);
     });
 
+    test('organizator po wpisaniu własnego kodu zachowuje rolę', () async {
+      final g = await ds.createGroup(_group());
+      await ds.joinGroup(g.inviteCode, 'org');
+      final data = (await db.collection('groups').doc(g.id).get()).data()!;
+      expect(data['participants'], {'org': 'creator'});
+      expect(await _uids(db, g.id), ['org']);
+    });
+
+    test(
+      'dołączenie usuwa cały klucz zaproszenia dla adresu z kropką',
+      () async {
+        const email = 'ala.nowak@example.com';
+        final g = await ds.createGroup(
+          _group(
+            participants: {
+              'org': UserStatus.creator,
+              email: UserStatus.invited,
+            },
+          ),
+        );
+        await ds.joinGroup(
+          g.inviteCode,
+          'guest',
+          email: ' Ala.Nowak@Example.COM ',
+        );
+        final data = (await db.collection('groups').doc(g.id).get()).data()!;
+        expect(data['participants'], {'org': 'creator', 'guest': 'confirmed'});
+        expect(await _uids(db, g.id), ['org', 'guest']);
+      },
+    );
+
     test('zły i pusty kod dają czytelny błąd, bez zapisu', () async {
       final g = await ds.createGroup(_group());
       for (final bad in ['ZLYKOD', '   ', '']) {
@@ -195,6 +229,25 @@ void main() {
         expect(await _uids(db, g.id), ['org', 'inv']);
         final data = (await db.collection('groups').doc(g.id).get()).data()!;
         expect(data['participants']['inv'], 'confirmed');
+      },
+    );
+
+    test(
+      'usuwanie zaproszeń nie kasuje osoby, która właśnie dołączyła',
+      () async {
+        final g = await ds.createGroup(
+          _group(
+            participants: {
+              'org': UserStatus.creator,
+              'ala.nowak@example.com': UserStatus.invited,
+            },
+          ),
+        );
+        await ds.joinGroup(g.inviteCode, 'guest');
+        await ds.removePendingInvitees(g.id);
+        expect(await _uids(db, g.id), ['org', 'guest']);
+        final data = (await db.collection('groups').doc(g.id).get()).data()!;
+        expect(data['participants'].keys, ['org', 'guest']);
       },
     );
 
@@ -621,6 +674,35 @@ void main() {
       },
     );
 
+    testWidgets(
+      'oczekujące zaproszenie nie psuje parzystości i znika przed losowaniem',
+      (tester) async {
+        final repo = _FakeRepo();
+        final g = _group(
+          inviteCode: 'OLDCODE23456',
+          participants: {
+            'org': UserStatus.creator,
+            'guest': UserStatus.confirmed,
+            'ala@example.com': UserStatus.invited,
+          },
+        ).copyWith(
+          id: 'g1',
+          participantsUIDs: ['org', 'guest', 'ala@example.com'],
+        );
+        repo.stored = g;
+        final bloc = await pumpAdmin(tester, repo, g);
+        bloc.add(const GetGroupEvent(groupId: 'g1'));
+        await tester.pump(const Duration(milliseconds: 100));
+        await tester.ensureVisible(find.textContaining('START'));
+        await tester.tap(find.textContaining('START'));
+        await tester.pump(const Duration(milliseconds: 300));
+        await tester.tap(find.text('Yes'));
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(repo.pendingRemoved, ['g1']);
+        expect(repo.updated, isEmpty);
+      },
+    );
+
     testWidgets('nieudane generowanie kodu pokazuje SnackBar', (tester) async {
       final repo = _FakeRepo(failGenerate: true);
       final g = _group(inviteCode: '').copyWith(id: 'g1');
@@ -630,6 +712,28 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
       expect(find.text('boom'), findsOneWidget);
     });
+  });
+
+  testWidgets('kod zaproszenia układa się w poziomie, nie w kolumnie', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: InviteCard(inviteCode: 'ABCDEFGH2345', onGenerate: () {}),
+          ),
+        ),
+      ),
+    );
+    expect(
+      tester.getTopLeft(find.text('B')).dy,
+      tester.getTopLeft(find.text('A')).dy,
+    );
+    expect(tester.getSize(find.byType(InviteCard)).height, lessThan(200));
   });
 
   group('JoinGroupPage: pełny przepływ', () {
@@ -721,6 +825,75 @@ void main() {
         handle.dispose();
       },
     );
+
+    test(
+      'addInvitees normalizuje wielkość liter i spacje, a joinGroup zastępuje wpis e-mail',
+      () async {
+        final db = FakeFirebaseFirestore();
+        final ds = GroupRemoteDataSourceImpl(db);
+        final g = await ds.createGroup(_group());
+        await ds.addInvitees(g.id, [' Alice@Example ', 'alice@example']);
+        await ds.joinGroup(g.inviteCode, 'u_alice', email: 'ALICE@example');
+        final snap = await db.collection('groups').doc(g.id).get();
+        final data = snap.data()!;
+        expect(data['participantsUIDs'], ['org', 'u_alice']);
+        expect(data['participants']['u_alice'], 'confirmed');
+        expect(data['participants'].containsKey('alice@example'), isFalse);
+      },
+    );
+
+    test(
+      'getGroupById dla nie-autora nie czyta secrets/invite i zwraca pusty kod',
+      () async {
+        final db = FakeFirebaseFirestore();
+        final ds = GroupRemoteDataSourceImpl(db);
+        final g = await ds.createGroup(_group());
+        // Usuwamy sekret, aby upewnić się, że nie-autor w ogóle go nie odczytuje.
+        await db
+            .collection('groups')
+            .doc(g.id)
+            .collection('secrets')
+            .doc('invite')
+            .delete();
+        final guestGroup = await ds.getGroupById(g.id, currentUserId: 'guest');
+        expect(guestGroup.inviteCode, '');
+      },
+    );
+  });
+
+  group('GroupBloc rotacja i czyszczenie błędów', () {
+    test(
+      'GenerateGroupCodeEvent czyści stary błąd po sukcesie i czyści kod przy błędzie odczytu',
+      () async {
+        final repo = _FakeRepo(failGenerate: true);
+        final bloc = _bloc(repo);
+        bloc.add(const GenerateGroupCodeEvent(groupId: 'g1'));
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        expect(bloc.state.status, GroupStatus.error);
+        expect(bloc.state.errorMessage, 'boom');
+
+        final okRepo = _FakeRepo();
+        final okBloc = _bloc(okRepo);
+        okBloc.add(const GenerateGroupCodeEvent(groupId: 'g1'));
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        expect(okBloc.state.errorMessage, isNull);
+        expect(okBloc.state.group?.inviteCode, 'ROTATED1');
+
+        final failReadRepo = _FakeRepo(failGetById: true);
+        final failReadBloc = _bloc(failReadRepo);
+        failReadBloc.emit(
+          failReadBloc.state.copyWith(group: _group(inviteCode: 'STALE')),
+        );
+        failReadBloc.add(const GenerateGroupCodeEvent(groupId: 'g1'));
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        expect(failReadBloc.state.status, GroupStatus.error);
+        expect(failReadBloc.state.group?.inviteCode, '');
+
+        await bloc.close();
+        await okBloc.close();
+        await failReadBloc.close();
+      },
+    );
   });
 
   group('JoinGroupPage', () {
@@ -796,6 +969,7 @@ GroupBloc _bloc(_FakeRepo r) => GroupBloc(
   leaveGroup: LeaveGroup(r),
   updateGroup: UpdateGroup(r),
   addInvitees: AddInvitees(r),
+  removePendingInvitees: RemovePendingInvitees(r),
   generateGroupCode: GenerateGroupCode(r),
   getGroupsParticipants: GetGroupsParticipants(r, _FakeGetUserByUid()),
   getGroupWishlist: GetGroupWishlist(r),
@@ -820,10 +994,31 @@ class _FakeRepo implements GroupRepository {
     this.failFetch = false,
     this.failJoin = false,
     this.failGenerate = false,
+    this.failGetById = false,
   });
   final bool failJoin;
   final bool failGenerate;
+  final bool failGetById;
   final invitees = <List<String>>[];
+  final updated = <GroupEntity>[];
+  final pendingRemoved = <String>[];
+
+  @override
+  Future<Either<Failure, void>> removePendingInvitees(String id) async {
+    pendingRemoved.add(id);
+    return Right(null);
+  }
+
+  GroupEntity? stored;
+
+  @override
+  Future<Either<Failure, void>> updateGroup({
+    required GroupEntity group,
+  }) async {
+    updated.add(group);
+    return Right(null);
+  }
+
   String currentCode = 'NEWCODE';
   final bool failFetch;
   final Duration delay;
@@ -841,7 +1036,9 @@ class _FakeRepo implements GroupRepository {
 
   @override
   Future<Either<Failure, GroupEntity>> getGroupById(String id) async =>
-      Right(_group(inviteCode: currentCode).copyWith(id: id));
+      failGetById
+          ? Left(ServerFailure('read failed'))
+          : Right(stored ?? _group(inviteCode: currentCode).copyWith(id: id));
 
   @override
   Future<Either<Failure, void>> addInvitees(String id, List<String> e) async {
@@ -900,7 +1097,7 @@ class _RecordingDs implements GroupRemoteDataSource {
   }
 
   @override
-  Future<GroupModel> getGroupById(String id) async {
+  Future<GroupModel> getGroupById(String id, {String? currentUserId}) async {
     byId = id;
     throw Exception('Group not found');
   }

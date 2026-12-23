@@ -480,7 +480,14 @@ class _StartDrawingButtonState extends State<_StartDrawingButton>
     final groupState = context.read<GroupBloc>().state;
     final group = groupState.group;
     if (group == null) return;
-    if (group.participantsUIDs.length % 2 != 0) {
+    // Oczekujące zaproszenia (wpis = e-mail) nie biorą udziału w losowaniu.
+    final invited = {
+      for (final entry in group.participants.entries)
+        if (entry.value == UserStatus.invited) entry.key,
+    };
+    final joinedUIDs =
+        group.participantsUIDs.where((id) => !invited.contains(id)).toList();
+    if (joinedUIDs.length % 2 != 0) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(context.loc.evenParticipantsRequired),
@@ -492,13 +499,15 @@ class _StartDrawingButtonState extends State<_StartDrawingButton>
       );
       return;
     }
-    if (group.participantsUIDs.isEmpty) {
+    if (joinedUIDs.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(context.loc.atLeastTwoParticipants)),
       );
       return;
     }
-    if (group.participants.values.contains(UserStatus.invited)) {
+    if (invited.isNotEmpty) {
+      // Dialog leży nad trasą, więc jego context nie widzi bloca grupy.
+      final bloc = context.read<GroupBloc>();
       showDialog(
         context: context,
         builder: (context) {
@@ -513,20 +522,7 @@ class _StartDrawingButtonState extends State<_StartDrawingButton>
               TextButton(
                 onPressed: () {
                   Navigator.pop(context);
-                  final groupState = context.read<GroupBloc>().state;
-                  final group = groupState.group;
-                  if (group == null) return;
-                  context.read<GroupBloc>().add(
-                    UpdateGroupEvent(
-                      group.copyWith(
-                        participants: Map.fromEntries(
-                          group.participants.entries.where(
-                            (entry) => entry.value != UserStatus.invited,
-                          ),
-                        ),
-                      ),
-                    ),
-                  );
+                  bloc.add(RemovePendingInviteesEvent(groupId: group.id));
                 },
                 child: Text(context.loc.yes),
               ),

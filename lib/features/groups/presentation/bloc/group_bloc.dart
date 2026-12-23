@@ -14,6 +14,7 @@ import 'package:secret_santa/features/groups/domain/usecases/join_group.dart';
 import 'package:secret_santa/features/groups/domain/usecases/leave_group.dart';
 import 'package:secret_santa/features/groups/domain/usecases/update_group.dart';
 import 'package:secret_santa/features/groups/domain/usecases/add_invitees.dart';
+import 'package:secret_santa/features/groups/domain/usecases/remove_pending_invitees.dart';
 import 'package:secret_santa/features/groups/domain/usecases/get_group_wishlist.dart';
 import 'package:secret_santa/features/groups/domain/usecases/add_wishlist_item.dart';
 import 'package:secret_santa/features/groups/domain/usecases/remove_wishlist_item.dart';
@@ -26,6 +27,7 @@ class GroupBloc extends Bloc<GroupEvent, GroupState> {
     required LeaveGroup leaveGroup,
     required UpdateGroup updateGroup,
     required AddInvitees addInvitees,
+    required RemovePendingInvitees removePendingInvitees,
     required GenerateGroupCode generateGroupCode,
     required GetGroupsParticipants getGroupsParticipants,
     required GetGroupWishlist getGroupWishlist,
@@ -279,8 +281,23 @@ class GroupBloc extends Bloc<GroupEvent, GroupState> {
           // po sukcesie pobierz grupę z nowym kodem (widzi go tylko autor)
           final groupResult = await getGroupById(event.groupId);
           groupResult.fold(
-            (failure) => emit(state.copyWith(errorMessage: failure.message)),
-            (group) => emit(state.copyWith(group: group)),
+            (failure) => emit(
+              state.copyWith(
+                status: GroupStatus.error,
+                errorMessage: failure.message,
+                group: state.group?.copyWith(inviteCode: ''),
+              ),
+            ),
+            (group) => emit(
+              state.copyWith(
+                status:
+                    state.status == GroupStatus.error
+                        ? GroupStatus.draft
+                        : state.status,
+                group: group,
+                clearError: true,
+              ),
+            ),
           );
         },
       );
@@ -294,7 +311,16 @@ class GroupBloc extends Bloc<GroupEvent, GroupState> {
             errorMessage: failure.message,
           ),
         ),
-        (group) => emit(state.copyWith(group: group)),
+        (group) => emit(
+          state.copyWith(
+            status:
+                state.status == GroupStatus.error
+                    ? GroupStatus.draft
+                    : state.status,
+            group: group,
+            clearError: true,
+          ),
+        ),
       );
     });
     on<AddInviteesEvent>((event, emit) async {
@@ -314,12 +340,51 @@ class GroupBloc extends Bloc<GroupEvent, GroupState> {
           final groupResult = await getGroupById(event.groupId);
           groupResult.fold(
             (failure) => emit(state.copyWith(errorMessage: failure.message)),
-            (group) => emit(state.copyWith(group: group)),
+            (group) => emit(
+              state.copyWith(
+                status:
+                    state.status == GroupStatus.error
+                        ? GroupStatus.draft
+                        : state.status,
+                group: group,
+                clearError: true,
+              ),
+            ),
           );
           final participants = await getGroupsParticipants(event.groupId);
           participants.fold(
             (_) {},
             (list) => emit(state.copyWith(participants: list)),
+          );
+        },
+      );
+    });
+    on<RemovePendingInviteesEvent>((event, emit) async {
+      final result = await removePendingInvitees(event.groupId);
+      await result.fold<Future<void>>(
+        (failure) async {
+          emit(state.copyWith(status: GroupStatus.draft));
+          emit(
+            state.copyWith(
+              status: GroupStatus.error,
+              errorMessage: failure.message,
+            ),
+          );
+        },
+        (_) async {
+          final groupResult = await getGroupById(event.groupId);
+          groupResult.fold(
+            (failure) => emit(state.copyWith(errorMessage: failure.message)),
+            (group) => emit(
+              state.copyWith(
+                status:
+                    state.status == GroupStatus.error
+                        ? GroupStatus.draft
+                        : state.status,
+                group: group,
+                clearError: true,
+              ),
+            ),
           );
         },
       );

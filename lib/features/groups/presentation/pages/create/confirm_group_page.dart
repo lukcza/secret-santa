@@ -219,7 +219,9 @@ class _ConfirmGroupPageState extends State<ConfirmGroupPage> {
                                     participants: Map.fromEntries(
                                       widget.participants.map(
                                         (e) => MapEntry(
-                                          e.uid == '' ? e.email : e.uid,
+                                          e.uid == ''
+                                              ? e.email.trim().toLowerCase()
+                                              : e.uid,
                                           UserStatus.invited,
                                         ),
                                       ),
@@ -228,7 +230,11 @@ class _ConfirmGroupPageState extends State<ConfirmGroupPage> {
                                         widget.participants
                                             .map(
                                               (e) =>
-                                                  e.uid == '' ? e.email : e.uid,
+                                                  e.uid == ''
+                                                      ? e.email
+                                                          .trim()
+                                                          .toLowerCase()
+                                                      : e.uid,
                                             )
                                             .toList(),
                                     budgetLimit: widget.budget,

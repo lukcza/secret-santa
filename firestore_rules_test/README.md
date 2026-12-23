@@ -1,7 +1,7 @@
 # Testy reguł Firestore (emulator)
 
     cd firestore_rules_test && npm install && cd ..
-    npx firebase-tools emulators:exec --config firestore_rules_test/firebase.emulator.json \
+    npx firebase-tools emulators:exec --config firebase.emulator.json \
       --only firestore --project qa-secret-santa "cd firestore_rules_test && npm test"
 
 Dane wyłącznie testowe (emulator, projekt `qa-secret-santa`). Główny `firebase.json` nie wskazuje reguł
@@ -29,8 +29,8 @@ brak delete i podkolekcji), `/groups` (read/create dla zalogowanych, update/dele
 - **Kolejność wdrożenia: najpierw reguły, potem aplikacja.** Nowa aplikacja zapisuje /invites i sekrety;
   przy starych regułach tworzenie grupy zostanie odrzucone (aplikacja zgłasza wtedy oryginalny błąd
   `permission-denied`, a nie „kolizję kodu").
-- Zaproszony e-mailem, który dołącza kodem, zastępuje swój wpis e-mail swoim UID (reguła porównuje
-  `request.auth.token.email`; token nie musi mieć zweryfikowanego e-maila - kod i tak jest wymagany).
+- Konto ze zweryfikowanym adresem może przy dołączeniu kodem zastąpić zaproszenie na ten adres swoim UID.
+  Pozostałe konta z ważnym kodem dołączają na własny UID i zachowują oczekujące zaproszenia e-mailowe.
 - „Add more" dopisuje e-maile polami (`arrayUnion` + `participants.<mail>`), nie nadpisuje dokumentu grupy.
 
 - Reguły są sprawdzone tylko na emulatorze; **nic nie wdrożono** (bez `firebase deploy`). Wdrożenie

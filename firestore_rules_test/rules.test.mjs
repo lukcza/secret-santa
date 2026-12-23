@@ -234,7 +234,12 @@ test('zaproszony e-mailem dołącza kodem i ma jeden wpis (e-mail zastąpiony UI
     await setDoc(doc(f, 'groups/g3/secrets/invite'), { code: 'CODE-G3' });
     await setDoc(doc(f, 'invites/CODE-G3'), { groupId: 'g3', authorUID: 'org', groupTitle: 'M' });
   });
-  const f = env.authenticatedContext('ala', { email: 'ala@example.com' }).firestore();
+  const pending = env.authenticatedContext('pending', { email: 'ala@example.com', email_verified: false }).firestore();
+  const rejected = writeBatch(pending);
+  rejected.set(doc(pending, 'groups/g3/joins/pending'), { code: 'CODE-G3', uid: 'pending' });
+  rejected.update(doc(pending, 'groups/g3'), { participantsUIDs: ['org', 'pending'], participants: { org: 'creator', pending: 'confirmed' } });
+  await assertFails(rejected.commit());
+  const f = env.authenticatedContext('ala', { email: 'ala@example.com', email_verified: true }).firestore();
   const b = writeBatch(f);
   b.set(doc(f, 'groups/g3/joins/ala'), { code: 'CODE-G3', uid: 'ala' });
   b.update(doc(f, 'groups/g3'), { participantsUIDs: ['org', 'ala'], participants: { org: 'creator', ala: 'confirmed' } });
@@ -244,9 +249,25 @@ test('zaproszony e-mailem dołącza kodem i ma jeden wpis (e-mail zastąpiony UI
   assert.equal(d.participants['ala@example.com'], undefined);
   // cudzy e-mail w tokenie: odrzucone
   await admin(async (ff) => { await setDoc(doc(ff, 'groups/g3'), { authorUID: 'org', participantsUIDs: ['org', 'ala@example.com'], participants: { org: 'creator', 'ala@example.com': 'invited' }, state: 'draft', title: 'M', matches: {} }); });
-  const f2 = env.authenticatedContext('eve', { email: 'eve@example.com' }).firestore();
+  const f2 = env.authenticatedContext('eve', { email: 'eve@example.com', email_verified: true }).firestore();
   const b2 = writeBatch(f2);
   b2.set(doc(f2, 'groups/g3/joins/eve'), { code: 'CODE-G3', uid: 'eve' });
   b2.update(doc(f2, 'groups/g3'), { participantsUIDs: ['org', 'eve'], participants: { org: 'creator', eve: 'confirmed' } });
   await assertFails(b2.commit());
+});
+
+test('zaproszony e-mailem z wielkimi literami w tokenie dołącza do znormalizowanego wpisu', async () => {
+  await admin(async (f) => {
+    await setDoc(doc(f, 'groups/g4'), { authorUID: 'org', participantsUIDs: ['org', 'ala.nowak@example.com'], participants: { org: 'creator', 'ala.nowak@example.com': 'invited' }, state: 'draft', title: 'M', matches: {} });
+    await setDoc(doc(f, 'groups/g4/secrets/invite'), { code: 'CODE-G4' });
+    await setDoc(doc(f, 'invites/CODE-G4'), { groupId: 'g4', authorUID: 'org', groupTitle: 'M' });
+  });
+  const f = env.authenticatedContext('ala2', { email: 'Ala.Nowak@Example.COM', email_verified: true }).firestore();
+  const b = writeBatch(f);
+  b.set(doc(f, 'groups/g4/joins/ala2'), { code: 'CODE-G4', uid: 'ala2' });
+  b.update(doc(f, 'groups/g4'), { participantsUIDs: ['org', 'ala2'], participants: { org: 'creator', ala2: 'confirmed' } });
+  await assertSucceeds(b.commit());
+  const d = await members('g4');
+  assert.deepEqual(d.participantsUIDs, ['org', 'ala2']);
+  assert.equal(d.participants['ala.nowak@example.com'], undefined);
 });

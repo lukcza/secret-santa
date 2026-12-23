@@ -14,6 +14,7 @@ abstract class GroupRepository {
   Future<Either<Failure, GroupEntity>> getGroupById(String groupId);
   Future<Either<Failure, GroupEntity>> getGroupByInviteCode(String groupCode);
   Future<Either<Failure, void>> updateGroup({required GroupEntity group});
+  Future<Either<Failure, void>> removePendingInvitees(String groupId);
   Future<Either<Failure, void>> addInvitees(
     String groupId,
     List<String> emails,

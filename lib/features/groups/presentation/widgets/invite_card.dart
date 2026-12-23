@@ -119,13 +119,16 @@ class _InviteCardState extends State<InviteCard> {
                                     ),
                                   ),
                                 ),
-                                alignment: Alignment.center,
-                                child: Text(
-                                  char,
-                                  style: TextStyle(
-                                    color: colorScheme.primary,
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w900,
+                                child: Center(
+                                  widthFactor: 1,
+                                  heightFactor: 1,
+                                  child: Text(
+                                    char,
+                                    style: TextStyle(
+                                      color: colorScheme.primary,
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w900,
+                                    ),
                                   ),
                                 ),
                               );

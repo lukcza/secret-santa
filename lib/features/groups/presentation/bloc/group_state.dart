@@ -40,11 +40,12 @@ class GroupState extends Equatable {
     List<WishlistItemEntity>? myGroupWishlist,
     bool? wishlistLoading,
     bool clearInviteCode = false,
+    bool clearError = false,
   }) {
     return GroupState(
       group: group ?? this.group,
       status: status ?? this.status,
-      errorMessage: errorMessage ?? this.errorMessage,
+      errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
       joinStatus: joinStatus ?? this.joinStatus,
       inviteCode: clearInviteCode ? null : (inviteCode ?? this.inviteCode),
       participants: participants ?? this.participants,

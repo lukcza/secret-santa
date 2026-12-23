@@ -70,14 +70,14 @@ class GroupRepositoryImpl implements GroupRepository {
   @override
   Future<Either<Failure, void>> joinGroup(String groupCode) async {
     try {
-      final userId = _firebaseAuth.currentUser?.uid;
-      if (userId == null) {
+      final user = _firebaseAuth.currentUser;
+      if (user == null) {
         return Left(ServerFailure('User not authenticated'));
       }
       await _remoteDataSource.joinGroup(
         groupCode,
-        userId,
-        email: _firebaseAuth.currentUser?.email,
+        user.uid,
+        email: user.emailVerified ? user.email : null,
       );
       return Right(null);
     } on FirebaseException catch (e) {
@@ -104,7 +104,10 @@ class GroupRepositoryImpl implements GroupRepository {
   @override
   Future<Either<Failure, GroupEntity>> getGroupById(String groupId) async {
     try {
-      final group = await _remoteDataSource.getGroupById(groupId);
+      final group = await _remoteDataSource.getGroupById(
+        groupId,
+        currentUserId: _firebaseAuth.currentUser?.uid,
+      );
       return Right(group);
     } catch (e) {
       return Left(ServerFailure(e.toString()));
@@ -130,7 +133,10 @@ class GroupRepositoryImpl implements GroupRepository {
   @override
   Future<Either<Failure, String>> getGroupCode(String groupId) async {
     try {
-      final group = await _remoteDataSource.getGroupById(groupId);
+      final group = await _remoteDataSource.getGroupById(
+        groupId,
+        currentUserId: _firebaseAuth.currentUser?.uid,
+      );
       return Right(group.inviteCode);
     } catch (e) {
       return Left(ServerFailure(e.toString()));
@@ -159,6 +165,16 @@ class GroupRepositoryImpl implements GroupRepository {
         return Left(ServerFailure("Invalid group ID"));
       }
       await _remoteDataSource.updateGroup(GroupModel.fromEntity(group));
+      return Right(null);
+    } catch (e) {
+      return Left(ServerFailure(e.toString()));
+    }
+  }
+
+  @override
+  Future<Either<Failure, void>> removePendingInvitees(String groupId) async {
+    try {
+      await _remoteDataSource.removePendingInvitees(groupId);
       return Right(null);
     } catch (e) {
       return Left(ServerFailure(e.toString()));
@@ -195,7 +211,10 @@ class GroupRepositoryImpl implements GroupRepository {
     GetUserByUid getUserByUid,
   ) async {
     try {
-      final group = await _remoteDataSource.getGroupById(groupId);
+      final group = await _remoteDataSource.getGroupById(
+        groupId,
+        currentUserId: _firebaseAuth.currentUser?.uid,
+      );
       final participants = group.participantsUIDs;
       final users = <UserEntity>[];
       for (final userId in participants) {
