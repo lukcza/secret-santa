@@ -2,6 +2,8 @@
 
 🎁 A mobile app for organizing Secret Santa gift exchanges, built with Flutter and Firebase. ❄️ Create a group, invite friends with a code or link, draw pairs, and keep wishlists in one place. 🎉
 
+Secret Santa is a Flutter and Firebase app that lets a group draw gift-giving pairs and share wishlists, so everyone knows who they buy a present for.
+
 <div align="center">
 
 [![Flutter](https://img.shields.io/badge/Flutter-3.x-02569B?style=for-the-badge&logo=flutter)](https://flutter.dev)
