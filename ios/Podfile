@@ -42,6 +42,7 @@ post_install do |installer|
     # Xcode 27 nie buduje podów z celem poniżej iOS 15.
     target.build_configurations.each do |config|
       config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.0'
+      config.build_settings['EXCLUDED_ARCHS[sdk=iphonesimulator*]'] = 'i386 x86_64'
     end
   end
 end
