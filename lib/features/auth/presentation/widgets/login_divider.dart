@@ -17,7 +17,9 @@ class LoginDivider extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 8),
             child: Text(
               context.loc.continueWith,
-              style: Theme.of(context).textTheme.bodyMedium,
+              style: Theme.of(
+                context,
+              ).textTheme.bodyMedium?.copyWith(height: 18 / 14),
             ),
           ),
           Expanded(

@@ -1,5 +1,5 @@
 class Validators {
-  static final RegExp emailRegex = RegExp(r'^[^@]+@[^@]+\.[^@]+');
+  static final RegExp emailRegex = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
 
   static String? validateEmail(
     String? value, {

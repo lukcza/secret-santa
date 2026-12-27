@@ -22,6 +22,11 @@ class _LoginPageState extends State<LoginPage> {
   final TextEditingController _passwordController = TextEditingController();
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
 
+  late final Listenable _credentials = Listenable.merge([
+    _emailController,
+    _passwordController,
+  ]);
+
   @override
   void dispose() {
     _emailController.dispose();
@@ -69,6 +74,7 @@ class _LoginPageState extends State<LoginPage> {
                     context.loc.loginTitle,
                     style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                       fontWeight: FontWeight.bold,
+                      height: 1.25,
                     ),
                   ),
                 ),
@@ -77,28 +83,47 @@ class _LoginPageState extends State<LoginPage> {
                   passwordController: _passwordController,
                   formKey: _formKey,
                 ),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    GestureDetector(
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: GestureDetector(
                       onTap: () => debugPrint("Forgot password clicked"),
                       child: Text(
                         context.loc.forgotPassword,
-                        style: TextStyle(
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                           color: Theme.of(context).colorScheme.tertiary,
+                          height: 18 / 14,
                         ),
                       ),
                     ),
-                  ],
+                  ),
                 ),
                 BlocBuilder<AuthBloc, AuthState>(
                   builder: (context, state) {
                     if (state.status == AuthStatus.loading) {
                       return const CircularProgressIndicator();
                     }
-                    return AuthButton(
-                      onPressed: () => onPressedLoginButton(context),
-                      buttonText: context.loc.loginButton,
+                    return ListenableBuilder(
+                      listenable: _credentials,
+                      builder: (context, child) {
+                        final isValid = LoginForm.isValid(
+                          context,
+                          _emailController.text,
+                          _passwordController.text,
+                        );
+                        return AuthButton(
+                          onPressed:
+                              isValid
+                                  ? () => onPressedLoginButton(context)
+                                  : null,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 24,
+                            vertical: 12,
+                          ),
+                          buttonText: context.loc.loginButton,
+                        );
+                      },
                     );
                   },
                 ),
@@ -113,6 +138,7 @@ class _LoginPageState extends State<LoginPage> {
                         width: 50,
                       ),
                       iconSize: 1,
+                      padding: const EdgeInsets.only(top: 4),
                       onPressed: () => debugPrint("Google login clicked"),
                     ),
                     SizedBox(width: 20),
@@ -124,6 +150,7 @@ class _LoginPageState extends State<LoginPage> {
                         color: Color.fromARGB(255, 59, 89, 152),
                       ),
                       iconSize: 1,
+                      padding: const EdgeInsets.only(top: 4),
                       onPressed: () => debugPrint("Facebook login clicked"),
                     ),
                   ],
