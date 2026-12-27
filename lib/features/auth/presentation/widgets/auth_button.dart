@@ -1,8 +1,14 @@
 import 'package:flutter/material.dart';
 
 class AuthButton extends StatelessWidget {
-  const AuthButton({super.key, required this.onPressed, required this.buttonText});
-  final VoidCallback onPressed;
+  const AuthButton({
+    super.key,
+    required this.onPressed,
+    required this.buttonText,
+    this.padding,
+  });
+  final VoidCallback? onPressed;
+  final EdgeInsetsGeometry? padding;
   final String buttonText;
   @override
   Widget build(BuildContext context) {
@@ -11,11 +17,9 @@ class AuthButton extends StatelessWidget {
       child: ElevatedButton(
         style: ElevatedButton.styleFrom(
           minimumSize: const Size(double.infinity, 50),
+          padding: padding,
         ),
-        onPressed: () => {
-          debugPrint("Button pressed"),
-          onPressed()
-        },
+        onPressed: onPressed,
         child: Text(buttonText),
       ),
     );

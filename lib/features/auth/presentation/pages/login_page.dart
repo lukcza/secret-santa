@@ -22,6 +22,11 @@ class _LoginPageState extends State<LoginPage> {
   final TextEditingController _passwordController = TextEditingController();
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
 
+  late final Listenable _credentials = Listenable.merge([
+    _emailController,
+    _passwordController,
+  ]);
+
   @override
   void dispose() {
     _emailController.dispose();
@@ -77,10 +82,11 @@ class _LoginPageState extends State<LoginPage> {
                   passwordController: _passwordController,
                   formKey: _formKey,
                 ),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    GestureDetector(
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: GestureDetector(
                       onTap: () => debugPrint("Forgot password clicked"),
                       child: Text(
                         context.loc.forgotPassword,
@@ -89,16 +95,33 @@ class _LoginPageState extends State<LoginPage> {
                         ),
                       ),
                     ),
-                  ],
+                  ),
                 ),
                 BlocBuilder<AuthBloc, AuthState>(
                   builder: (context, state) {
                     if (state.status == AuthStatus.loading) {
                       return const CircularProgressIndicator();
                     }
-                    return AuthButton(
-                      onPressed: () => onPressedLoginButton(context),
-                      buttonText: context.loc.loginButton,
+                    return ListenableBuilder(
+                      listenable: _credentials,
+                      builder: (context, child) {
+                        final isValid = LoginForm.isValid(
+                          context,
+                          _emailController.text,
+                          _passwordController.text,
+                        );
+                        return AuthButton(
+                          onPressed:
+                              isValid
+                                  ? () => onPressedLoginButton(context)
+                                  : null,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 24,
+                            vertical: 12,
+                          ),
+                          buttonText: context.loc.loginButton,
+                        );
+                      },
                     );
                   },
                 ),

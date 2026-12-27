@@ -11,6 +11,7 @@ class AuthFormField extends StatefulWidget {
     this.isEmailField = false,
     this.isRepeatPasswordField = false,
     this.validator,
+    this.errorBuilder,
     this.originalPasswordController,
   });
 
@@ -21,7 +22,8 @@ class AuthFormField extends StatefulWidget {
   final bool isPasswordField;
   final bool isEmailField;
   final bool isRepeatPasswordField;
-  final String? Function(String?)? validator;
+  final FormFieldValidator<String>? validator;
+  final FormFieldErrorBuilder? errorBuilder;
   final TextEditingController? originalPasswordController;
 
   @override
@@ -58,6 +60,7 @@ class _AuthFormFieldState extends State<AuthFormField> {
             obscureText: _isObscure,
             autovalidateMode: AutovalidateMode.onUserInteraction,
             validator: widget.validator,
+            errorBuilder: widget.errorBuilder,
             decoration: InputDecoration(
               prefixIcon: widget.prefixIcon,
               suffixIcon: _buildSuffixIcon(),
