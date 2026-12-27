@@ -74,6 +74,7 @@ class _LoginPageState extends State<LoginPage> {
                     context.loc.loginTitle,
                     style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                       fontWeight: FontWeight.bold,
+                      height: 1.25,
                     ),
                   ),
                 ),
@@ -90,8 +91,9 @@ class _LoginPageState extends State<LoginPage> {
                       onTap: () => debugPrint("Forgot password clicked"),
                       child: Text(
                         context.loc.forgotPassword,
-                        style: TextStyle(
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                           color: Theme.of(context).colorScheme.tertiary,
+                          height: 18 / 14,
                         ),
                       ),
                     ),

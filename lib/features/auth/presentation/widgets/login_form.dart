@@ -37,12 +37,16 @@ class LoginForm extends StatelessWidget {
   }
 
   Widget _buildError(BuildContext context, String message) {
+    final theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsetsDirectional.only(start: 16, top: 4, bottom: 4),
+      padding: const EdgeInsetsDirectional.only(start: 12, top: 4, bottom: 4),
       child: Text(
         message,
-        style: Theme.of(context).inputDecorationTheme.errorStyle?.copyWith(
+        style: theme.textTheme.bodySmall?.copyWith(
+          color: theme.colorScheme.error,
           fontWeight: FontWeight.w400,
+          height: 1.25,
+          letterSpacing: 0,
         ),
       ),
     );
@@ -53,6 +57,9 @@ class LoginForm extends StatelessWidget {
     final theme = Theme.of(context);
     return Theme(
       data: theme.copyWith(
+        textTheme: theme.textTheme.copyWith(
+          bodyMedium: theme.textTheme.bodyMedium?.copyWith(height: 18 / 14),
+        ),
         inputDecorationTheme: theme.inputDecorationTheme.copyWith(
           contentPadding: const EdgeInsets.symmetric(
             horizontal: 20,
