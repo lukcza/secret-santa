@@ -1708,6 +1708,42 @@ abstract class AppLocalizations {
   /// **'Joined group successfully!'**
   String get joinGroupSuccess;
 
+  /// No description provided for @gameRulesButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Zasady gry'**
+  String get gameRulesButton;
+
+  /// No description provided for @gameRulesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Zasady gry'**
+  String get gameRulesTitle;
+
+  /// No description provided for @gameRulesStep1.
+  ///
+  /// In en, this message translates to:
+  /// **'Dodaj uczestników losowania.'**
+  String get gameRulesStep1;
+
+  /// No description provided for @gameRulesStep2.
+  ///
+  /// In en, this message translates to:
+  /// **'Uruchom losowanie — każdy dostaje jedną osobę, bez losowania samego siebie.'**
+  String get gameRulesStep2;
+
+  /// No description provided for @gameRulesStep3.
+  ///
+  /// In en, this message translates to:
+  /// **'Sprawdź wynik prywatnie i zachowaj go w tajemnicy.'**
+  String get gameRulesStep3;
+
+  /// No description provided for @gameRulesConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Rozumiem'**
+  String get gameRulesConfirm;
+
   /// No description provided for @stepCount.
   ///
   /// In en, this message translates to:

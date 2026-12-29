@@ -1,0 +1,170 @@
+import 'package:flutter/material.dart';
+import 'package:secret_santa/core/extensions/context_extension.dart';
+
+const _rulesRed = Color(0xFFD32F2F);
+
+/// Otwiera modal z zasadami gry (instrukcja w 3 krokach).
+Future<void> showGameRulesSheet(BuildContext context) {
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    backgroundColor: Colors.transparent,
+    barrierColor: const Color(0x9E000000),
+    builder: (_) => const GameRulesSheet(),
+  );
+}
+
+/// Przycisk „Zasady gry” wyświetlany na dole ekranu głównego.
+class GameRulesButton extends StatelessWidget {
+  const GameRulesButton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: _RulesActionButton(
+        key: const Key('gameRulesButton'),
+        label: context.loc.gameRulesButton,
+        onPressed: () => showGameRulesSheet(context),
+      ),
+    );
+  }
+}
+
+/// Treść modalu z zasadami gry.
+class GameRulesSheet extends StatelessWidget {
+  const GameRulesSheet({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final steps = [
+      context.loc.gameRulesStep1,
+      context.loc.gameRulesStep2,
+      context.loc.gameRulesStep3,
+    ];
+
+    return Container(
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: const Color(0xFF112217),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+      ),
+      padding: const EdgeInsets.fromLTRB(24, 12, 24, 32),
+      child: SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.25),
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              context.loc.gameRulesTitle,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 24,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            for (var i = 0; i < steps.length; i++) ...[
+              const SizedBox(height: 16),
+              _RuleStep(number: i + 1, text: steps[i]),
+            ],
+            const SizedBox(height: 16),
+            _RulesActionButton(
+              key: const Key('gameRulesConfirmButton'),
+              label: context.loc.gameRulesConfirm,
+              onPressed: () => Navigator.of(context).pop(),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _RuleStep extends StatelessWidget {
+  final int number;
+  final String text;
+
+  const _RuleStep({required this.number, required this.text});
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: 32,
+          height: 32,
+          alignment: Alignment.center,
+          decoration: const BoxDecoration(
+            color: _rulesRed,
+            shape: BoxShape.circle,
+          ),
+          child: Text(
+            '$number',
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 15,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        ),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Text(
+            text,
+            style: TextStyle(
+              color: Colors.white.withValues(alpha: 0.9),
+              fontSize: 16,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _RulesActionButton extends StatelessWidget {
+  final String label;
+  final VoidCallback onPressed;
+
+  const _RulesActionButton({
+    super.key,
+    required this.label,
+    required this.onPressed,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: double.infinity,
+      child: TextButton(
+        onPressed: onPressed,
+        style: TextButton.styleFrom(
+          backgroundColor: _rulesRed,
+          foregroundColor: Colors.white,
+          padding: const EdgeInsets.symmetric(vertical: 16),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+        ),
+        child: Text(label),
+      ),
+    );
+  }
+}

@@ -9,6 +9,7 @@ import 'package:secret_santa/features/home/presentation/bloc/home_state.dart';
 import 'package:secret_santa/features/home/presentation/widgets/active_exchanges_card.dart';
 import 'package:secret_santa/features/home/presentation/widgets/add_group_placeholder.dart';
 import 'package:secret_santa/features/home/presentation/widgets/bottom_nav_bar.dart';
+import 'package:secret_santa/features/home/presentation/widgets/game_rules_sheet.dart';
 import 'package:secret_santa/features/home/presentation/widgets/group_list_item.dart';
 import 'package:secret_santa/features/home/presentation/widgets/sorting_type_slider.dart';
 
@@ -110,19 +111,18 @@ class _HomePageState extends State<HomePage> {
                 backgroundColor: const Color(0xFF1E3A28),
                 backgroundImage:
                     user.photoUrl != null && user.photoUrl!.isNotEmpty
-                        ? NetworkImage(user.photoUrl!)
-                        : null,
-                child:
-                    user.photoUrl == null || user.photoUrl!.isEmpty
-                        ? Text(
-                          user.initials,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 14,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        )
-                        : null,
+                    ? NetworkImage(user.photoUrl!)
+                    : null,
+                child: user.photoUrl == null || user.photoUrl!.isEmpty
+                    ? Text(
+                        user.initials,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 14,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      )
+                    : null,
               ),
             ),
           ),
@@ -218,15 +218,24 @@ class _HomePageState extends State<HomePage> {
                 const SliverToBoxAdapter(child: AddGroupPlaceholder()),
 
                 // Padding to allow scrolling under the floating navbar
-                const SliverToBoxAdapter(child: SizedBox(height: 100)),
+                // oraz pod przyciskiem „Zasady gry” nad nim
+                const SliverToBoxAdapter(child: SizedBox(height: 170)),
               ],
             ),
           );
         },
       ),
-      bottomNavigationBar: BottomNavBar(
-        currentIndex: 0,
-        onTap: (index) => debugPrint("navigation button clicked with index: $index"),
+      bottomNavigationBar: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const GameRulesButton(),
+          const SizedBox(height: 12),
+          BottomNavBar(
+            currentIndex: 0,
+            onTap: (index) =>
+                debugPrint("navigation button clicked with index: $index"),
+          ),
+        ],
       ),
     );
   }

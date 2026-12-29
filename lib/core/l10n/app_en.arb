@@ -308,6 +308,12 @@
     "invalidGroupCode": "Please enter a valid invite code",
     "groupFoundTitle": "Group Found!",
     "joinGroupSuccess": "Joined group successfully!",
+    "gameRulesButton": "Zasady gry",
+    "gameRulesTitle": "Zasady gry",
+    "gameRulesStep1": "Dodaj uczestników losowania.",
+    "gameRulesStep2": "Uruchom losowanie — każdy dostaje jedną osobę, bez losowania samego siebie.",
+    "gameRulesStep3": "Sprawdź wynik prywatnie i zachowaj go w tajemnicy.",
+    "gameRulesConfirm": "Rozumiem",
     "stepCount": "Step {current} of {total}",
     "@stepCount": {
       "placeholders": {
