@@ -54,47 +54,54 @@ class GameRulesSheet extends StatelessWidget {
         borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
         border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
       ),
-      // Dolny odstęp 32 z Figmy, ale nie mniejszy niż strefa paska Home.
-      padding: EdgeInsets.fromLTRB(
-        24,
-        12,
-        24,
-        math.max(32, MediaQuery.viewPaddingOf(context).bottom),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Center(
-            child: Container(
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.25),
-                borderRadius: BorderRadius.circular(2),
+      // Przewijanie, żeby przy dużej czcionce systemowej „Rozumiem” był osiągalny.
+      child: SingleChildScrollView(
+        // Dolny odstęp 32 z Figmy, ale nie mniejszy niż strefa paska Home.
+        padding: EdgeInsets.fromLTRB(
+          24,
+          12,
+          24,
+          math.max(32, MediaQuery.viewPaddingOf(context).bottom),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.25),
+                  borderRadius: BorderRadius.circular(2),
+                ),
               ),
             ),
-          ),
-          const SizedBox(height: 16),
-          Text(
-            context.loc.gameRulesTitle,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 24,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          for (var i = 0; i < steps.length; i++) ...[
             const SizedBox(height: 16),
-            _RuleStep(number: i + 1, text: steps[i]),
+            Semantics(
+              header: true,
+              child: Text(
+                context.loc.gameRulesTitle,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 24,
+                  fontWeight: FontWeight.bold,
+                  letterSpacing: 0,
+                ),
+              ),
+            ),
+            for (var i = 0; i < steps.length; i++) ...[
+              const SizedBox(height: 16),
+              _RuleStep(number: i + 1, text: steps[i]),
+            ],
+            const SizedBox(height: 16),
+            _RulesActionButton(
+              key: const Key('gameRulesConfirmButton'),
+              label: context.loc.gameRulesConfirm,
+              onPressed: () => Navigator.of(context).pop(),
+            ),
           ],
-          const SizedBox(height: 16),
-          _RulesActionButton(
-            key: const Key('gameRulesConfirmButton'),
-            label: context.loc.gameRulesConfirm,
-            onPressed: () => Navigator.of(context).pop(),
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -108,40 +115,43 @@ class _RuleStep extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Container(
-          width: 32,
-          height: 32,
-          alignment: Alignment.center,
-          decoration: const BoxDecoration(
-            color: _rulesRed,
-            shape: BoxShape.circle,
-          ),
-          child: Text(
-            '$number',
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 15,
-              fontWeight: FontWeight.bold,
-              letterSpacing: 0,
+    // Numer i treść kroku czytnik ekranu odczytuje razem.
+    return MergeSemantics(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 32,
+            height: 32,
+            alignment: Alignment.center,
+            decoration: const BoxDecoration(
+              color: _rulesRed,
+              shape: BoxShape.circle,
+            ),
+            child: Text(
+              '$number',
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 15,
+                fontWeight: FontWeight.bold,
+                letterSpacing: 0,
+              ),
             ),
           ),
-        ),
-        const SizedBox(width: 14),
-        Expanded(
-          child: Text(
-            text,
-            style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.9),
-              fontSize: 16,
-              fontWeight: FontWeight.w500,
-              letterSpacing: 0,
+          const SizedBox(width: 14),
+          Expanded(
+            child: Text(
+              text,
+              style: TextStyle(
+                color: Colors.white.withValues(alpha: 0.9),
+                fontSize: 16,
+                fontWeight: FontWeight.w500,
+                letterSpacing: 0,
+              ),
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

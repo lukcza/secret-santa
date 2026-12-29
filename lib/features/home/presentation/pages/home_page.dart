@@ -111,18 +111,19 @@ class _HomePageState extends State<HomePage> {
                 backgroundColor: const Color(0xFF1E3A28),
                 backgroundImage:
                     user.photoUrl != null && user.photoUrl!.isNotEmpty
-                    ? NetworkImage(user.photoUrl!)
-                    : null,
-                child: user.photoUrl == null || user.photoUrl!.isEmpty
-                    ? Text(
-                        user.initials,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 14,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      )
-                    : null,
+                        ? NetworkImage(user.photoUrl!)
+                        : null,
+                child:
+                    user.photoUrl == null || user.photoUrl!.isEmpty
+                        ? Text(
+                          user.initials,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 14,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        )
+                        : null,
               ),
             ),
           ),
@@ -131,6 +132,9 @@ class _HomePageState extends State<HomePage> {
       body: BlocBuilder<HomeBloc, HomeState>(
         builder: (context, state) {
           final groups = state.groups;
+          // Przy extendBody Scaffold podaje tu wysokość dolnego paska
+          // (przycisk „Zasady gry” + nawigacja), więc odstęp rośnie razem z nim.
+          final bottomInset = MediaQuery.paddingOf(context).bottom;
 
           return SafeArea(
             bottom: false,
@@ -217,9 +221,8 @@ class _HomePageState extends State<HomePage> {
                 // Bottom Create / Join Group Action Button
                 const SliverToBoxAdapter(child: AddGroupPlaceholder()),
 
-                // Padding to allow scrolling under the floating navbar
-                // oraz pod przyciskiem „Zasady gry” nad nim
-                const SliverToBoxAdapter(child: SizedBox(height: 170)),
+                // Odstęp, żeby koniec listy dało się przewinąć nad dolny pasek
+                SliverToBoxAdapter(child: SizedBox(height: bottomInset + 16)),
               ],
             ),
           );
@@ -232,8 +235,9 @@ class _HomePageState extends State<HomePage> {
           const SizedBox(height: 12),
           BottomNavBar(
             currentIndex: 0,
-            onTap: (index) =>
-                debugPrint("navigation button clicked with index: $index"),
+            onTap:
+                (index) =>
+                    debugPrint("navigation button clicked with index: $index"),
           ),
         ],
       ),

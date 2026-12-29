@@ -14,6 +14,7 @@ import 'package:secret_santa/features/groups/domain/entities/group_entity.dart';
 import 'package:secret_santa/features/groups/domain/usecases/get_user_groups_stream.dart';
 import 'package:secret_santa/features/home/presentation/bloc/home_bloc.dart';
 import 'package:secret_santa/features/home/presentation/pages/home_page.dart';
+import 'package:secret_santa/features/home/presentation/widgets/add_group_placeholder.dart';
 import 'package:secret_santa/features/home/presentation/widgets/bottom_nav_bar.dart';
 import 'package:secret_santa/features/home/presentation/widgets/game_rules_sheet.dart';
 
@@ -201,5 +202,82 @@ void main() {
     expect(confirmStyle.fontFamily, 'PlusJakartaSans');
     expect(confirmStyle.fontSize, 16);
     expect(confirmStyle.fontWeight, FontWeight.bold);
+  });
+
+  group('duża czcionka systemowa', () {
+    Widget sheetApp() {
+      return MaterialApp(
+        theme: AppTheme.darkThemeMode,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: Builder(
+            builder:
+                (c) => TextButton(
+                  onPressed: () => showGameRulesSheet(c),
+                  child: const Text('OTWÓRZ'),
+                ),
+          ),
+        ),
+      );
+    }
+
+    for (final (nazwa, rozmiar, skala) in [
+      ('mały telefon, skala 3', const Size(375, 667), 3.0),
+      ('poziomo, skala 2', const Size(844, 390), 2.0),
+    ]) {
+      testWidgets('modal przewija się do „Rozumiem” i się zamyka ($nazwa)', (
+        tester,
+      ) async {
+        tester.view.physicalSize = rozmiar;
+        tester.view.devicePixelRatio = 1;
+        tester.platformDispatcher.textScaleFactorTestValue = skala;
+        addTearDown(tester.view.reset);
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+        await tester.pumpWidget(sheetApp());
+        await tester.tap(find.text('OTWÓRZ'));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+
+        final confirm = find.byKey(const Key('gameRulesConfirmButton'));
+        await tester.scrollUntilVisible(
+          confirm,
+          100,
+          scrollable: find.descendant(
+            of: find.byType(GameRulesSheet),
+            matching: find.byType(Scrollable),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(confirm);
+        await tester.pumpAndSettle();
+
+        expect(find.byType(GameRulesSheet), findsNothing);
+        expect(tester.takeException(), isNull);
+      });
+    }
+  });
+
+  testWidgets('koniec listy da się przewinąć nad przycisk „Zasady gry”', (
+    tester,
+  ) async {
+    // Szeroko, bo font Ahem przy skali 3 nie mieści „Create / Join Group”.
+    tester.view.physicalSize = const Size(1300, 900);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 3;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpWidget(_app());
+    await tester.pumpAndSettle();
+
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -3000));
+    await tester.pumpAndSettle();
+
+    final placeholder = tester.getRect(find.byType(AddGroupPlaceholder));
+    final rulesButton = tester.getRect(
+      find.byKey(const Key('gameRulesButton')),
+    );
+    expect(placeholder.bottom, lessThanOrEqualTo(rulesButton.top));
   });
 }
