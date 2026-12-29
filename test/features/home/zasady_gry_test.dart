@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:secret_santa/core/l10n/app_localizations.dart';
@@ -279,5 +280,104 @@ void main() {
       find.byKey(const Key('gameRulesButton')),
     );
     expect(placeholder.bottom, lessThanOrEqualTo(rulesButton.top));
+  });
+
+  Widget sheetOnlyApp() {
+    return MaterialApp(
+      theme: AppTheme.darkThemeMode,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: Scaffold(
+        body: Builder(
+          builder:
+              (c) => TextButton(
+                onPressed: () => showGameRulesSheet(c),
+                child: const Text('OTWÓRZ'),
+              ),
+        ),
+      ),
+    );
+  }
+
+  testWidgets('numer kroku mieści się w kółku przy skali tekstu 3', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(600, 1400);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 3;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+    await tester.pumpWidget(sheetOnlyApp());
+    await tester.tap(find.text('OTWÓRZ'));
+    await tester.pumpAndSettle();
+
+    for (final n in [1, 2, 3]) {
+      final digit = find.byKey(Key('gameRulesStepNumber$n'));
+      final circle = find.ancestor(
+        of: digit,
+        matching: find.byWidgetPredicate(
+          (w) =>
+              w is Container &&
+              w.decoration is BoxDecoration &&
+              (w.decoration as BoxDecoration).shape == BoxShape.circle,
+        ),
+      );
+      final circleRect = tester.getRect(circle);
+      expect(circleRect.size, const Size(32, 32));
+      // Wyrenderowany (przeskalowany) prostokąt cyfry jest w środku kółka.
+      // Naturalny rozmiar tekstu po skalowaniu przez przodków musi się
+      // mieścić w kółku (sam rozmiar boxa bywa przycięty do 32×32).
+      final paragraph = tester.renderObject<RenderParagraph>(digit);
+      final natural = paragraph.textSize;
+      final topLeft = paragraph.localToGlobal(Offset.zero);
+      final bottomRight = paragraph.localToGlobal(
+        Offset(natural.width, natural.height),
+      );
+      expect(circleRect.inflate(0.01).contains(topLeft), isTrue);
+      expect(circleRect.inflate(0.01).contains(bottomRight), isTrue);
+    }
+    expect(tester.takeException(), isNull);
+  });
+
+  for (final strefa in [34.0, 48.0]) {
+    testWidgets('dolny odstęp modalu równa się strefie paska Home ($strefa)', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(600, 1000);
+      tester.view.devicePixelRatio = 1;
+      tester.view.viewPadding = FakeViewPadding(bottom: strefa);
+      tester.view.padding = FakeViewPadding(bottom: strefa);
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(sheetOnlyApp());
+      await tester.tap(find.text('OTWÓRZ'));
+      await tester.pumpAndSettle();
+
+      final sheetRect = tester.getRect(find.byType(GameRulesSheet));
+      final confirmRect = tester.getRect(
+        find.byKey(const Key('gameRulesConfirmButton')),
+      );
+      expect(sheetRect.bottom, 1000);
+      expect(sheetRect.bottom - confirmRect.bottom, closeTo(strefa, 2));
+    });
+  }
+
+  testWidgets('bez paska Home dolny odstęp modalu to 32 z Figmy', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(600, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(sheetOnlyApp());
+    await tester.tap(find.text('OTWÓRZ'));
+    await tester.pumpAndSettle();
+
+    final sheetRect = tester.getRect(find.byType(GameRulesSheet));
+    final confirmRect = tester.getRect(
+      find.byKey(const Key('gameRulesConfirmButton')),
+    );
+    expect(sheetRect.bottom - confirmRect.bottom, closeTo(32, 2));
   });
 }

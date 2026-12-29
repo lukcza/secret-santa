@@ -5,6 +5,10 @@ import 'package:secret_santa/core/extensions/context_extension.dart';
 
 const _rulesRed = Color(0xFFD32F2F);
 
+/// Teksty zasad gry są po polsku (wymóg zadania), choć aplikacja ma tylko
+/// angielską lokalizację; locale pozwala czytnikowi ekranu czytać je po polsku.
+const _polish = Locale('pl');
+
 /// Otwiera modal z zasadami gry (instrukcja w 3 krokach).
 Future<void> showGameRulesSheet(BuildContext context) {
   return showModalBottomSheet<void>(
@@ -82,6 +86,7 @@ class GameRulesSheet extends StatelessWidget {
               header: true,
               child: Text(
                 context.loc.gameRulesTitle,
+                locale: _polish,
                 style: const TextStyle(
                   color: Colors.white,
                   fontSize: 24,
@@ -128,13 +133,22 @@ class _RuleStep extends StatelessWidget {
               color: _rulesRed,
               shape: BoxShape.circle,
             ),
-            child: Text(
-              '$number',
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 15,
-                fontWeight: FontWeight.bold,
-                letterSpacing: 0,
+            // Kółko ma stałe 32×32 z Figmy, więc przy dużej czcionce
+            // cyfra zmniejsza się do jego rozmiaru zamiast się ucinać.
+            child: Padding(
+              padding: const EdgeInsets.all(4),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  '$number',
+                  key: Key('gameRulesStepNumber$number'),
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 15,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 0,
+                  ),
+                ),
               ),
             ),
           ),
@@ -142,6 +156,7 @@ class _RuleStep extends StatelessWidget {
           Expanded(
             child: Text(
               text,
+              locale: _polish,
               style: TextStyle(
                 color: Colors.white.withValues(alpha: 0.9),
                 fontSize: 16,
@@ -187,7 +202,7 @@ class _RulesActionButton extends StatelessWidget {
             height: 1.25,
           ),
         ),
-        child: Text(label),
+        child: Text(label, locale: _polish),
       ),
     );
   }
