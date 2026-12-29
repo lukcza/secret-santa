@@ -855,6 +855,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String get joinGroupSuccess => 'Joined group successfully!';
 
   @override
+  String get gameRulesButton => 'Zasady gry';
+
+  @override
+  String get gameRulesTitle => 'Zasady gry';
+
+  @override
+  String get gameRulesStep1 => 'Dodaj uczestników losowania.';
+
+  @override
+  String get gameRulesStep2 =>
+      'Uruchom losowanie — każdy dostaje jedną osobę, bez losowania samego siebie.';
+
+  @override
+  String get gameRulesStep3 =>
+      'Sprawdź wynik prywatnie i zachowaj go w tajemnicy.';
+
+  @override
+  String get gameRulesConfirm => 'Rozumiem';
+
+  @override
   String stepCount(int current, int total) {
     return 'Step $current of $total';
   }

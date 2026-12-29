@@ -9,6 +9,7 @@ import 'package:secret_santa/features/home/presentation/bloc/home_state.dart';
 import 'package:secret_santa/features/home/presentation/widgets/active_exchanges_card.dart';
 import 'package:secret_santa/features/home/presentation/widgets/add_group_placeholder.dart';
 import 'package:secret_santa/features/home/presentation/widgets/bottom_nav_bar.dart';
+import 'package:secret_santa/features/home/presentation/widgets/game_rules_sheet.dart';
 import 'package:secret_santa/features/home/presentation/widgets/group_list_item.dart';
 import 'package:secret_santa/features/home/presentation/widgets/sorting_type_slider.dart';
 
@@ -131,6 +132,9 @@ class _HomePageState extends State<HomePage> {
       body: BlocBuilder<HomeBloc, HomeState>(
         builder: (context, state) {
           final groups = state.groups;
+          // Przy extendBody Scaffold podaje tu wysokość dolnego paska
+          // (przycisk „Zasady gry” + nawigacja), więc odstęp rośnie razem z nim.
+          final bottomInset = MediaQuery.paddingOf(context).bottom;
 
           return SafeArea(
             bottom: false,
@@ -217,16 +221,25 @@ class _HomePageState extends State<HomePage> {
                 // Bottom Create / Join Group Action Button
                 const SliverToBoxAdapter(child: AddGroupPlaceholder()),
 
-                // Padding to allow scrolling under the floating navbar
-                const SliverToBoxAdapter(child: SizedBox(height: 100)),
+                // Odstęp, żeby koniec listy dało się przewinąć nad dolny pasek
+                SliverToBoxAdapter(child: SizedBox(height: bottomInset + 16)),
               ],
             ),
           );
         },
       ),
-      bottomNavigationBar: BottomNavBar(
-        currentIndex: 0,
-        onTap: (index) => debugPrint("navigation button clicked with index: $index"),
+      bottomNavigationBar: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const GameRulesButton(),
+          const SizedBox(height: 12),
+          BottomNavBar(
+            currentIndex: 0,
+            onTap:
+                (index) =>
+                    debugPrint("navigation button clicked with index: $index"),
+          ),
+        ],
       ),
     );
   }
