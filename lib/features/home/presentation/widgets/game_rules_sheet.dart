@@ -12,6 +12,7 @@ Future<void> showGameRulesSheet(BuildContext context) {
     isScrollControlled: true,
     useSafeArea: true,
     backgroundColor: Colors.transparent,
+    elevation: 0,
     barrierColor: const Color(0x9E000000),
     builder: (_) => const GameRulesSheet(),
   );
@@ -124,6 +125,7 @@ class _RuleStep extends StatelessWidget {
               color: Colors.white,
               fontSize: 15,
               fontWeight: FontWeight.bold,
+              letterSpacing: 0,
             ),
           ),
         ),
@@ -135,6 +137,7 @@ class _RuleStep extends StatelessWidget {
               color: Colors.white.withValues(alpha: 0.9),
               fontSize: 16,
               fontWeight: FontWeight.w500,
+              letterSpacing: 0,
             ),
           ),
         ),
