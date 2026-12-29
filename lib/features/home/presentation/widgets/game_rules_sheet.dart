@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:secret_santa/core/extensions/context_extension.dart';
 
@@ -51,44 +53,47 @@ class GameRulesSheet extends StatelessWidget {
         borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
         border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
       ),
-      padding: const EdgeInsets.fromLTRB(24, 12, 24, 32),
-      child: SafeArea(
-        top: false,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.25),
-                  borderRadius: BorderRadius.circular(2),
-                ),
+      // Dolny odstęp 32 z Figmy, ale nie mniejszy niż strefa paska Home.
+      padding: EdgeInsets.fromLTRB(
+        24,
+        12,
+        24,
+        math.max(32, MediaQuery.viewPaddingOf(context).bottom),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Center(
+            child: Container(
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.25),
+                borderRadius: BorderRadius.circular(2),
               ),
             ),
-            const SizedBox(height: 16),
-            Text(
-              context.loc.gameRulesTitle,
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 24,
-                fontWeight: FontWeight.bold,
-              ),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            context.loc.gameRulesTitle,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 24,
+              fontWeight: FontWeight.bold,
             ),
-            for (var i = 0; i < steps.length; i++) ...[
-              const SizedBox(height: 16),
-              _RuleStep(number: i + 1, text: steps[i]),
-            ],
+          ),
+          for (var i = 0; i < steps.length; i++) ...[
             const SizedBox(height: 16),
-            _RulesActionButton(
-              key: const Key('gameRulesConfirmButton'),
-              label: context.loc.gameRulesConfirm,
-              onPressed: () => Navigator.of(context).pop(),
-            ),
+            _RuleStep(number: i + 1, text: steps[i]),
           ],
-        ),
+          const SizedBox(height: 16),
+          _RulesActionButton(
+            key: const Key('gameRulesConfirmButton'),
+            label: context.loc.gameRulesConfirm,
+            onPressed: () => Navigator.of(context).pop(),
+          ),
+        ],
       ),
     );
   }
