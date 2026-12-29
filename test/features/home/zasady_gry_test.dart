@@ -194,5 +194,12 @@ void main() {
     );
     expect(title.style?.fontSize, 24);
     expect(title.style?.fontWeight, FontWeight.bold);
+
+    // Przycisk „Rozumiem” ma font aplikacji (PlusJakartaSans), 16 bold.
+    final confirmStyle =
+        DefaultTextStyle.of(tester.element(find.text('Rozumiem'))).style;
+    expect(confirmStyle.fontFamily, 'PlusJakartaSans');
+    expect(confirmStyle.fontSize, 16);
+    expect(confirmStyle.fontWeight, FontWeight.bold);
   });
 }

@@ -166,7 +166,13 @@ class _RulesActionButton extends StatelessWidget {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
           ),
-          textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+          // Bazujemy na labelLarge z motywu, żeby zachować font PlusJakartaSans.
+          textStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
+            fontSize: 16,
+            fontWeight: FontWeight.bold,
+            letterSpacing: 0,
+            height: 1.25,
+          ),
         ),
         child: Text(label),
       ),
